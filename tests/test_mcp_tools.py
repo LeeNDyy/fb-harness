@@ -28,15 +28,20 @@ def test_mcp_registers_8_tools_in_restricted_and_9_in_write() -> None:
         update={"access_mode": AccessMode.RESTRICTED, "allow_write": False}
     )
     server_ro = create_mcp_server(cfg_ro)
-    ro_tools = {t.name for t in asyncio.run(server_ro.list_tools())}
+    ro_list = asyncio.run(server_ro.list_tools())
+    ro_tools = {t.name for t in ro_list}
     assert ro_tools == EXPECTED_CORE_TOOLS
+    assert all(t.annotations and t.annotations.read_only_hint is True for t in ro_list)
 
     cfg_write = cfg_ro.model_copy(
         update={"access_mode": AccessMode.WRITE, "allow_write": True}
     )
     server_w = create_mcp_server(cfg_write)
-    w_tools = {t.name for t in asyncio.run(server_w.list_tools())}
+    w_list = asyncio.run(server_w.list_tools())
+    w_tools = {t.name for t in w_list}
     assert w_tools == EXPECTED_CORE_TOOLS | {"fb_apply_sql"}
+    apply_tool = next(t for t in w_list if t.name == "fb_apply_sql")
+    assert apply_tool.annotations and apply_tool.annotations.destructive_hint is True
 
 
 def test_mcp_http_health_route() -> None:

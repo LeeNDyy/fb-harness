@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -63,12 +64,25 @@ def create_mcp_server(
             }
         )
 
-    @server.tool()
+    ro_annotations = ToolAnnotations(
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    )
+    write_annotations = ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=False,
+        open_world_hint=False,
+    )
+
+    @server.tool(annotations=ro_annotations)
     def fb_get_db_info() -> dict[str, Any]:
         """Return Firebird version, ODS, SQL dialect, charset, page size, and object counts."""
         return get_db_info(cfg)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_search_objects(
         query: str,
         object_types: list[str] | None = None,
@@ -80,12 +94,12 @@ def create_mcp_server(
         """
         return search_objects(cfg, query, object_types=object_types, limit=limit)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_get_table_schema(table_name: str) -> dict[str, Any]:
         """Return columns, domains, PK, FKs, indexes (with RDB$STATISTICS), and triggers."""
         return get_table_schema(cfg, table_name)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_get_object_source(
         object_name: str,
         object_type: str | None = None,
@@ -93,29 +107,29 @@ def create_mcp_server(
         """Return source code and signature of a procedure, trigger, view, or package."""
         return get_object_source(cfg, object_name, object_type=object_type)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_get_dependencies(object_name: str) -> dict[str, Any]:
         """Return bidirectional RDB$DEPENDENCIES graph (`depends_on` and `depended_by`)."""
         return get_dependencies(cfg, object_name)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_validate_and_explain(sql: str) -> dict[str, Any]:
         """Lint + PREPARE SQL (or rollback-compile DDL in dev mode) and return EXPLAIN PLAN."""
         return validate_and_explain(sql, cfg)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_sample_query(sql: str, limit: int = 20) -> dict[str, Any]:
         """Execute a read-only SELECT (max 50 rows) with PII masking and MON$ I/O stats."""
         return sample_query(sql, cfg, limit=limit)
 
-    @server.tool()
+    @server.tool(annotations=ro_annotations)
     def fb_get_health_snapshot() -> dict[str, Any]:
         """Return MON$ health snapshot: OIT/OAT gap, active attachments, top-5 queries/txs."""
         return get_health_snapshot(cfg)
 
     if cfg.write_enabled:
 
-        @server.tool()
+        @server.tool(annotations=write_annotations)
         def fb_apply_sql(
             sql: str,
             dry_run: bool = True,
