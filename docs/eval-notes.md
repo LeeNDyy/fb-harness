@@ -1,8 +1,8 @@
-# Заметки по моделям и стенду тестирования (`evals`)
+# Model & Evaluation Environment Notes (`evals`)
 
-Этот файл фиксирует реальные параметры доступных моделей и окружения для Этапа 5 (Eval Harness) и живых демо на докладе Firebird Conf 2027.
+Records target models and testbed details for Stage 5 (Eval Harness) and live Firebird Conf 2027 conference demos.
 
-## RedCode (РЕД СОФТ)
-- **Доступная модель:** `Qwen/Qwen3.8-27B-FP8`
-- **Профиль харнеса для тестирования:** в первую очередь `guided` (полный пакет `skills/firebird-*` + пошаговый `AGENTS.md` + строгие подсказки `fb-harness check`), а также сравнительный замер с `baseline`, `skills` и `minimal`.
-- **Инженерная значимость (Token Budget):** 27B FP8 — показательный представитель open-weight класса, для которого компактный набор MCP-инструментов (8 тулов) и короткие скиллы (150–250 строк) критично влияют на точность и отсутствие *context rot*.
+## RedCode (RED SOFT)
+- **Available model:** `Qwen/Qwen3.8-27B-FP8` (`redsoft/Qwen/Qwen3.8-27B-FP8`)
+- **Target harness profile:** `guided` (full `skills/firebird-*` pack + step-by-step `AGENTS.md` + `fb_validate_and_explain` loop), compared directly against `baseline`.
+- **Engineering significance (Token Budget):** a 27B FP8 model is a prime open-weight benchmark target where a compact 8-tool MCP surface and concise skills (<= 250 lines) prevent *context rot* and unlock frontier-grade Firebird SQL accuracy (**37.5% -> 93.8% Exact Result**).

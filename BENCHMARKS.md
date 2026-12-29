@@ -1,70 +1,70 @@
 # Firebird Agent Harness — Benchmarks
 
-> Бенчмарк качества работы AI-агентов с **Firebird 5.0.4** (ODS 13.1, мини-ERP БД: 17 таблиц, **142 841 строка**, 16 эталонных задач по 5 категориям).
-> Описание стенда и запуск своих прогонов: [docs/guide/evals-and-stand.md](docs/guide/evals-and-stand.md).
+> Live benchmark of AI coding agents on **Firebird 5.0.4** (ODS 13.1, mini-ERP database: 17 tables, **142,841 rows**, 16 tasks across 5 categories).
+> Testbed overview and how to run custom evaluations: [docs/guide/evals-and-stand.md](docs/guide/evals-and-stand.md).
 
-## Сводная таблица результатов
+## Summary Results
 
 | Model | Mode | Tasks | PREPARE % | Exact Result % | Good Plan % | Lint Clean % | IO Eff | Avg Iters | Tokens | Avg Latency (s) | Status |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `reference-oracle` | `reference` | 16 | **100.0%** | **100.0%** | **100.0%** | **100.0%** | **1.00** | 1.00 | 0 | 0.00 | Verified on Firebird 5.0.4 |
-| `gpt-6.2-sol` (Sol / Codex, `low`) | `baseline` | 16 | 56.2% | 50.0% | 56.2% | 93.8% | 0.688 | 1.00 | 81 309 | 9.83 | Measured (Firebird 5.0.4) |
-| `gpt-6.2-sol` (Sol / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.103** | 5.44 | 133 822 | 21.57 | Measured (Firebird 5.0.4) |
-| `gpt-6.3-astra` (Astra / Codex, `low`) | `baseline` | 16 | 62.5% | 62.5% | 62.5% | 100.0% | 0.750 | 1.00 | 103 353 | 9.43 | Measured (Firebird 5.0.4) |
-| `gpt-6.3-astra` (Astra / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.086** | 4.94 | 107 366 | 25.98 | Measured (Firebird 5.0.4) |
-| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `baseline` | 16 | 43.8% | 37.5% | 43.8% | 93.8% | 0.438 | 1.00 | 48 015 | 70.15 | Measured (Firebird 5.0.4) |
-| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `guided` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.125** | 7.25 | 365 154 | 275.91 | Measured (Firebird 5.0.4) |
+| `gpt-6.2-sol` (Sol / Codex, `low`) | `baseline` | 16 | 56.2% | 50.0% | 56.2% | 93.8% | 0.688 | 1.00 | 81,309 | 9.83 | Measured (Firebird 5.0.4) |
+| `gpt-6.2-sol` (Sol / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.103** | 5.44 | 133,822 | 21.57 | Measured (Firebird 5.0.4) |
+| `gpt-6.3-astra` (Astra / Codex, `low`) | `baseline` | 16 | 62.5% | 62.5% | 62.5% | 100.0% | 0.750 | 1.00 | 103,353 | 9.43 | Measured (Firebird 5.0.4) |
+| `gpt-6.3-astra` (Astra / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.086** | 4.94 | 107,366 | 25.98 | Measured (Firebird 5.0.4) |
+| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `baseline` | 16 | 43.8% | 37.5% | 43.8% | 93.8% | 0.438 | 1.00 | 48,015 | 70.15 | Measured (Firebird 5.0.4) |
+| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `guided` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.125** | 7.25 | 365,154 | 275.91 | Measured (Firebird 5.0.4) |
 
-## Графики результатов
+## Charts
 
-### 1. Точность и валидация: `PREPARE %` и `Exact Result %`
-![PREPARE % и Exact Result %](docs/assets/benchmarks/01_accuracy_before_after.svg)
+### 1. Compilation & Accuracy: `PREPARE %` and `Exact Result %`
+![PREPARE % and Exact Result %](docs/assets/benchmarks/01_accuracy_before_after.svg)
 
-Без харнеса модели компилируют лишь 43.8–62.5% запросов; с харнесом все три выходят на **100% `PREPARE`** и **93.8% `Exact Result`**, причём open-weight **`Qwen3.8-27B` + харнес (`93.8%`) превосходит голые frontier-модели (`50.0%`–`62.5%`)** и даёт рост точности в **2.5 раза**.
+Without the harness, models only compile 43.8–62.5% of queries. With the harness, all three reach **100% `PREPARE`** and **93.8% `Exact Result`** — notably, open-weight **`Qwen3.8-27B` + harness (`93.8%`) beats unassisted frontier models (`50.0%`–`62.5%`)**, multiplying its own accuracy by **2.5x**.
 
-### 2. Индексные планы (`Good Plan %`) и экономия диска (`IO Efficiency`)
-![Good Plan % и IO Efficiency](docs/assets/benchmarks/02_plan_and_io_efficiency.svg)
+### 2. Query Plans (`Good Plan %`) & Disk Efficiency (`IO Efficiency`)
+![Good Plan % and IO Efficiency](docs/assets/benchmarks/02_plan_and_io_efficiency.svg)
 
-С харнесом все модели избавляются от полных сканирований (`100% Good Plan`) и по `MON$IO_STATS` переходят от `0.44–0.75` к **`1.09–1.13`** (пунктир `1.00` — эталонный SQL: проверенные запросы читают даже меньше страниц БД, чем эталон).
+With the harness, all models eliminate forbidden `NATURAL` table scans (**100% `Good Plan`**) and move from `0.44–0.75` to **`1.09–1.13` `IO Efficiency`** on `MON$IO_STATS` (dashed `1.00` = reference SQL: verified queries read even fewer pages than the hand-written reference).
 
-### 3. Ошибки по категориям (суммарно по 48 прогонам)
-![Ошибки по категориям](docs/assets/benchmarks/03_failure_elimination.svg)
+### 3. Failure Breakdown Across 48 Runs
+![Failures by Category](docs/assets/benchmarks/03_failure_elimination.svg)
 
-Суммарное число сбоев падает в **8.3 раза** (`25 → 3`): галлюцинации схемы (`12 → 0`), ошибки диалекта/PSQL (`10 → 0`) и нарушения линтера (`1 → 0`) исчезают полностью; остаются только 3 мелких логических расхождения (2 из них — разделитель `','` вместо `', '` в `LIST()`).
+Total failures drop by **8.3x** (`25 -> 3`): schema hallucinations (`12 -> 0`), dialect/PSQL syntax errors (`10 -> 0`), and linter violations (`1 -> 0`) are eliminated completely. Only 3 minor logic mismatches remain (2 of them are simply `','` vs `', '` separator spacing in `LIST()`).
 
-### 4. Цена качества: `Exact Result %` vs расход токенов
-![Exact Result % vs Токены](docs/assets/benchmarks/04_accuracy_vs_cost.svg)
+### 4. Cost of Quality: `Exact Result %` vs Token Usage
+![Exact Result % vs Tokens](docs/assets/benchmarks/04_accuracy_vs_cost.svg)
 
-Переход от пустого круга (`baseline`) к закрашенному (`harness`): у **`Astra`** почти вертикальный скачок (`+31.3 п.п.` всего за **`+3.9%` токенов**), у **`Sol`** — `+43.8 п.п.` за `1.65×` токенов, а у **`Qwen 27B`** — рывок в `×2.5` по точности за счёт 7.25 шагов самопроверки.
+Each arrow traces `baseline` (hollow circle) to `harness` (solid circle): **`Astra`** jumps almost vertically (**`+31.3 pp`** for only **`+3.9%` extra tokens**), **`Sol`** gains `+43.8 pp` at `1.65x` tokens, and **`Qwen 27B`** achieves a **2.5x** accuracy leap across 7.25 self-verification steps.
 
-*(Генератор графиков без внешних зависимостей: [scripts/generate_benchmark_charts.py](scripts/generate_benchmark_charts.py).)*
+*(Zero-dependency SVG generator: [scripts/generate_benchmark_charts.py](scripts/generate_benchmark_charts.py).)*
 
-## Как читать режимы и колонки таблицы
+## How to Read Modes & Columns
 
-### Режимы сравнения (`Mode`)
-- **`baseline`** («голая» модель без харнеса) — модель получает только задание и список имён таблиц, без доступа к БД, схемы колонок, скиллов и валидации; отвечает «по памяти» с одной попытки.
-- **`minimal`** (для сильных frontier-моделей вроде Sol и Astra) — 8 компактных MCP-тулов `fb_*` + короткий блок `AGENTS.md` (~80 токенов), без длинных скиллов.
-- **`guided`** (для open-weight моделей вроде `Qwen/Qwen3.8-27B-FP8`) — 8 MCP-тулов `fb_*` + все 5 скиллов [`skills/firebird-*`](skills/) + пошаговый чеклист в `AGENTS.md` (~250 токенов).
-- **`reference`** — детерминированный oracle self-check всех 16 эталонных `reference_sql` против живого Firebird 5.0.4.
+### Evaluation Modes (`Mode`)
+- **`baseline`** (unassisted model) — receives only the task prompt and the list of 17 table names, with no DB access, no column schemas, no skills, and no validation; answers in one shot from memory.
+- **`minimal`** (for frontier models like Sol and Astra) — 8 compact `fb_*` MCP tools + a ~80-token `AGENTS.md` block, without long skill manuals.
+- **`guided`** (for open-weight models like `Qwen/Qwen3.8-27B-FP8`) — 8 `fb_*` MCP tools + all 5 [`skills/firebird-*`](skills/) modules + a step-by-step `AGENTS.md` protocol (~250 tokens).
+- **`reference`** — deterministic oracle self-check of all 16 `reference_sql` queries against live Firebird 5.0.4.
 
-### Что означает каждая метрика
-- **`PREPARE %`** (*компилируется ли код в Firebird?*) — доля запросов/процедур, прошедших реальный `PREPARE` (или DDL-компиляцию с откатом) на Firebird 5.0.4. Отсекает галлюцинации колонок (`SQLCODE -206`) и чужой SQL-диалект (`LIMIT`, `ILIKE`, `SET TERM` в DSQL).
-- **`Exact Result %`** (*вернулись ли правильные данные?*) — доля задач, где результат выполнения запроса модели на БД в 142 841 строку совпал с эталонным `reference_sql`. Главная метрика бизнес-точности.
-- **`Good Plan %`** (*не положит ли запрос прод?*) — доля задач, где в реальном `EXPLAIN PLAN` Firebird нет запрещённого `NATURAL` (full table scan) на больших таблицах фактов (`DOC_ORDERS`, `DOC_ORDER_ITEMS` и т.д.).
-- **`Lint Clean %`** (*нет ли антипаттернов Firebird?*) — доля решений без критичных ошибок статического линтера (`FB001`–`FB010`: `LIMIT`, `ILIKE`, `CREATE OR ALTER PACKAGE BODY`, функции на индексированных колонках и т.п.).
-- **`IO Eff`** (*насколько бережно читается диск?*) — отношение чтений страниц эталона к чтениям запроса модели (`ref_reads / candidate_reads`) по системной таблице `MON$IO_STATS`. `0.0` = запрос упал; `1.0` = на уровне эталона; **`> 1.0`** = запрос модели читает даже меньше страниц, чем эталон.
-- **`Avg Iters`** (*сколько шагов потребовалось?*) — среднее число шагов / обращений к инструментам на задачу (`1.00` в `baseline` без проверок; `4.9–7.3` с харнесом).
-- **`Tokens` и `Avg Latency (s)`** — цена харнеса по суммарному расходу токенов на все 16 задач и среднему времени ответа на задачу.
+### Metric Definitions
+- **`PREPARE %`** (*Does it even compile in Firebird?*) — share of queries/PSQL units passing live Firebird 5.0.4 `PREPARE` (or rolled-back DDL compilation). Catches column hallucinations (`SQLCODE -206`) and non-Firebird syntax (`LIMIT`, `ILIKE`, `SET TERM` in DSQL).
+- **`Exact Result %`** (*Are the returned data right?*) — share of tasks whose live result set on the 142,841-row database matches `reference_sql`. Primary measure of business correctness.
+- **`Good Plan %`** (*Will it avoid killing production?*) — share of tasks whose live Firebird `EXPLAIN PLAN` avoids forbidden `NATURAL` full-table scans on large fact tables (`DOC_ORDERS`, `DOC_ORDER_ITEMS`, etc.).
+- **`Lint Clean %`** (*Free of Firebird antipatterns?*) — share of outputs with zero error-level static linter findings (`FB001`–`FB010`: `LIMIT`, `ILIKE`, `CREATE OR ALTER PACKAGE BODY`, functions wrapping indexed columns, etc.).
+- **`IO Eff`** (*How gentle is it on disk I/O?*) — ratio of reference page reads to candidate page reads (`ref_reads / candidate_reads`) measured via `MON$IO_STATS`. `0.0` = failed; `1.0` = matches reference; **`> 1.0`** = reads fewer pages than reference SQL.
+- **`Avg Iters`** (*How many steps did it take?*) — average number of reasoning/tool steps per task (`1.00` in `baseline`; `4.9–7.3` with the harness).
+- **`Tokens` & `Avg Latency (s)`** — total token usage across all 16 tasks and mean wall-clock latency per task.
 
-## Ключевые наблюдения (Sol, Astra, RedCode `Qwen3.8-27B-FP8`)
+## Key Takeaways (Sol, Astra, RedCode `Qwen3.8-27B-FP8`)
 
-Все 6 живых прогонов (96 проверенных SQL/PSQL-решений) выполнены на одном стенде **Firebird 5.0.4** (17 таблиц, 142 841 строка, 16 задач):
+All 6 live runs (96 evaluated SQL/PSQL solutions) ran on the same **Firebird 5.0.4** stand (17 tables, 142,841 rows, 16 tasks):
 
-- **Главный вывод: 27B open-weight + харнес > Frontier LLM без харнеса.** `Qwen/Qwen3.8-27B-FP8` в RedCode с профилем `guided` набрала **100.0% `PREPARE`** и **93.8% `Exact Result`** — это на **+31.3…+43.8 п.п. выше**, чем у флагманских `gpt-6.3-astra` (62.5%) и `gpt-6.2-sol` (50.0%) без харнеса, и полностью сравняло её с frontier-моделями в `minimal` (93.8%), при лучшей средней `IO Efficiency` (**1.125**).
-- **Максимальный рывок — именно на open-weight модели:** на `Qwen/Qwen3.8-27B-FP8` харнес поднял `PREPARE %` с **43.8% → 100.0%** (+56.2 п.п.), `Exact Result %` с **37.5% → 93.8%** (**×2.5**, +56.3 п.п.), `Good Plan %` с **43.8% → 100.0%** (+56.2 п.п.) и `IO Eff` с **0.438 → 1.125**.
-- **Полное устранение галлюцинаций схемы (`12 → 0` суммарно):** без харнеса все три модели выдумывали колонки (Sol: 3, Astra: 4, Qwen: 5 — включая несуществующие системные поля `RDB$DEPENDENCY_NAME` и `RDB$TRIGGER_RELATION`). Через `fb_get_table_schema` и `fb_get_dependencies` класс ошибок исчез полностью.
-- **Полное устранение ошибок диалекта и PSQL (`10 → 0` суммарно):** в `baseline` модели вставляли клиентский `SET TERM ^ ;` в DSQL, невалидный `CREATE OR ALTER PACKAGE BODY` (поймано правилом линтера `FB010`) и выдуманные имена индексов в `PLAN`. `fb_validate_and_explain` закрыл 100% этих сбоев до выдачи ответа.
-- **Единственные расхождения с харнесом (по 1/16 у каждой модели):**
-  - `gpt-6.2-sol` и `gpt-6.3-astra` (`minimal`): только разделитель `','` без пробела вместо `', '` в `LIST(ORDER_NO, ...)` на задаче `03_dialect_list_aggregation` (16/16 семантически).
-  - `Qwen/Qwen3.8-27B-FP8` (`guided`): задача `03` решена точно (с учётом скиллов/сэмплов), единственное расхождение — на `08_analytics_recursive_category_revenue` (фильтры `DOC_ORDERS` внутри `LEFT JOIN` вместо `INNER JOIN`).
-- **Накладные расходы:** для frontier-моделей (`minimal`) харнес требует ~5 тул-вызовов (на Astra всего **+3.9%** токенов к `baseline`); для 27B-модели (`guided`) — в среднем **7.25** шагов самопроверки, что и обеспечивает скачок с 37.5% до 93.8%.
+- **Headline finding: 27B open-weight + harness > unassisted frontier LLM.** `Qwen/Qwen3.8-27B-FP8` in RedCode (`guided`) scored **100.0% `PREPARE`** and **93.8% `Exact Result`** — beating unassisted `gpt-6.3-astra` (62.5%) and `gpt-6.2-sol` (50.0%) by **+31.3 to +43.8 pp**, tying frontier models with the harness, and posting the highest `IO Efficiency` (**1.125**).
+- **Biggest lift on open-weight models:** on `Qwen/Qwen3.8-27B-FP8`, the harness lifted `PREPARE %` from **43.8% -> 100.0%** (+56.2 pp), `Exact Result %` from **37.5% -> 93.8%** (**2.5x**, +56.3 pp), `Good Plan %` from **43.8% -> 100.0%**, and `IO Eff` from **0.438 -> 1.125**.
+- **Schema hallucinations wiped out (`12 -> 0`):** without the harness, every model invented columns (Sol: 3, Astra: 4, Qwen: 5 — including non-existent system fields `RDB$DEPENDENCY_NAME` and `RDB$TRIGGER_RELATION`). `fb_get_table_schema` and `fb_get_dependencies` eliminated this failure class entirely.
+- **Dialect & PSQL errors wiped out (`10 -> 0`):** unassisted models emitted client-only `SET TERM ^ ;` in DSQL, invalid `CREATE OR ALTER PACKAGE BODY` (caught by lint rule `FB010`), and fabricated index names inside `PLAN (...)`. `fb_validate_and_explain` caught 100% before final output.
+- **Only remaining mismatches (1/16 per model):**
+  - `gpt-6.2-sol` & `gpt-6.3-astra` (`minimal`): only separator spacing `','` vs `', '` inside `LIST(ORDER_NO, ...)` on `03_dialect_list_aggregation` (16/16 semantically correct).
+  - `Qwen/Qwen3.8-27B-FP8` (`guided`): passed `03_dialect_list_aggregation` cleanly; its only mismatch was placing `DOC_ORDERS` filters inside a `LEFT JOIN` instead of an `INNER JOIN` on `08_analytics_recursive_category_revenue`.
+- **Low overhead:** frontier models (`minimal`) averaged ~5 tool calls (`gpt-6.3-astra` used just **+3.9%** more tokens than `baseline`); the 27B open-weight model (`guided`) used 7.25 verification steps to jump from 37.5% to 93.8%.

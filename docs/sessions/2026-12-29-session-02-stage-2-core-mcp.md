@@ -1,57 +1,29 @@
-# Сессия 02 — Реализация Этапа 2 (Ядро БД, Guardrails, Линтер и MCP-сервер)
+# Session 02 — Stage 2 Implementation (DB Core, Guardrails, Linter & MCP Server)
 
-- **Дата:** 2026-12-29
-- **Ветка:** `main`
-- **Цель сессии:** Зафиксировать доступную модель в RedCode (`Qwen/Qwen3.8-27B-FP8`) для будущего бенчмарка, реализовать всё ядро Этапа 2 и подтвердить зелёными unit- и интеграционными тестами против Firebird 5.0.4.
-- **Закрытые тикеты:** `T2.1`, `T2.2`, `T2.3`, `T2.4`, `T2.5`, `T2.6` (`DONE`).
-
----
-
-## Что сделано
-
-1. **Фиксация модели для будущих тестов:**
-   - Создан `docs/eval-notes.md` с параметрами модели `Qwen/Qwen3.8-27B-FP8` (RedCode) и её связкой с профилем `guided` и Token Budget.
-
-2. **Обновление `Dockerfile.dev` на нативный клиент Firebird 5.0.4:**
-   - Вместо устаревшего Debian Bookworm `libfbclient2` (ветка 3.0, не знающая `TIMESTAMP WITH TIME ZONE` из `MON$DATABASE` в Firebird 5.0) копируем `libfbclient.so.5.0.4` напрямую из `firebirdsql/firebird:5` + `libtommath1`.
-   - Это обеспечило нативную работу `firebird.lib.monitor.Monitor(con)` без ошибок `Data type unknown` (при этом в `db.py` также оставлен fallback на явные колонки `MON$` на случай подключения со старым системным клиентом).
-
-3. **Реализованные модули ядра:**
-   - `src/fb_harness/guardrails.py` (`T2.3`):
-     - `validate_readonly_select()` на токенах `sqlparse` (только одиночный `SELECT` / `WITH ... SELECT`; блокировка multi-statement, DML/DDL, `FOR UPDATE`, `WITH LOCK`, игнорирование комментариев и строковых литералов);
-     - `is_dev_rollback_ddl()` и `validate_write_sql()` (жёсткий запрет `DROP DATABASE`, `DELETE`/`UPDATE` без `WHERE`, multi-statement);
-     - `ConfirmationStore` (`.fb-harness-pending.json`, детерминированный SHA-256 хэш нормализованного SQL, TTL 5 минут, одноразовое погашение — одинаково работает и в MCP, и в CLI);
-     - `mask_rows()` (маскирование чувствительных колонок `***MASKED***`) и `append_audit_log()` (`audit.jsonl`).
-   - `src/fb_harness/linter.py` (`T2.4`):
-     - 10 детерминированных правил (`FB001`–`FB010`) на токенах `sqlparse`: `LIMIT`/нестандартный `OFFSET`, `ILIKE`, `IFNULL`/`NVL`/`ISNULL`, `AUTO_INCREMENT`/`SERIAL`/`BIGSERIAL`, `STRING_AGG`/`GROUP_CONCAT`, `NOW()`/`GETDATE()`, `RETURNS` без `SUSPEND`, функции над колонками в `WHERE`, `SELECT *` в процедурах/view, `CREATE OR ALTER PACKAGE BODY`.
-   - `src/fb_harness/db.py` (`T2.1`):
-     - `READONLY_TPB` (`TraAccessMode.READ` + `Isolation.READ_COMMITTED_READ_CONSISTENCY`), `SET STATEMENT TIMEOUT`, `PREPARE` + классический `plan` + `explained_plan` + описание результирующих колонок (`stmt._out_desc`) + автоматический разбор `NATURAL` scan;
-     - откат DDL/PSQL в `dev`-режиме в блоке `finally`;
-     - `sample_query()` с лимитом до 50 строк, обрезкой ячеек до 500 символов, маскированием PII и замером дельты `MON$IO_STATS` + `MON$RECORD_STATS`;
-     - `get_health_snapshot()` поверх `firebird.lib.monitor.Monitor` (`OIT`, `OAT`, `oldest_snapshot`, `next_transaction`, `oat_oit_gap`, активные подключения, топ-5 транзакций/запросов);
-     - `apply_sql()` с двойной защитой `restricted`/`dev` -> отказ, `write` + `FB_ALLOW_WRITE=true` -> двухфазный `dry_run`/`confirm_token`, авто-`ROLLBACK` при `affected_rows > FB_MAX_AFFECTED_ROWS` и записью в `audit.jsonl`.
-   - `src/fb_harness/metadata.py` (`T2.2`):
-     - поверх `firebird.lib.schema.Schema`: `get_db_info()`, `search_objects()` (с приоритетом совпадений по имени над совпадениями в `RDB$DESCRIPTION`), `get_table_schema()` (колонки, домены, PK, FK, индексы с `RDB$STATISTICS` и `expression_source`, триггеры — для таблиц и view), `get_object_source()` (процедуры, триггеры, view, пакеты), `get_dependencies()` (двунаправленный граф `RDB$DEPENDENCIES`).
-   - `src/fb_harness/mcp_server.py` (`T2.5`):
-     - построен на `mcp.server.mcpserver.MCPServer` (`mcp==2.4.1`, в `mcp 2.x` `FastMCP` переименован в `MCPServer`);
-     - 8 базовых `fb_*` тулов в `restricted`/`dev` и 9-й `fb_apply_sql` только при `write_enabled=True`;
-     - транспорты `stdio` и `streamable-http` (`/mcp` + `/health`).
-
-4. **Тесты (`T2.6`):**
-   - `tests/test_linter.py` (9 unit-тестов)
-   - `tests/test_guardrails.py` (7 unit-тестов)
-   - `tests/test_metadata_integration.py` (8 интеграционных тестов против Firebird 5.0.4, включая `dev` rollback-DDL, маскирование `INN`, `MON$IO_STATS`, блокировку записи в `restricted` и двухфазную запись + откат по `FB_MAX_AFFECTED_ROWS` в `write`)
-   - `tests/test_mcp_tools.py` (3 теста: регистрация 8 vs 9 тулов, `/health` HTTP-роут, живой вызов всех 8 тулов через `MCPServer`)
+- **Date:** 2026-12-29
+- **Branch:** `main`
+- **Goal:** Record target RedCode model (`Qwen/Qwen3.8-27B-FP8`), implement the full Stage 2 core, and verify against live Firebird 5.0.4.
+- **Tickets Closed:** `T2.1`, `T2.2`, `T2.3`, `T2.4`, `T2.5`, `T2.6` (`DONE`).
 
 ---
 
-## Технические находки (для доклада и скиллов)
-1. В `mcp==2.4.1` (`mcp 2.x`) `FastMCP` переименован в `MCPServer` (`from mcp.server.mcpserver import MCPServer`).
-2. В `firebird-lib==2.1.0` все булевы флаги на объектах схемы и монитора (`is_sys_object()`, `is_nullable()`, `is_domain_based()`, `is_unique()`, `is_expression()`, `is_packaged()`, `is_internal()`, `is_active()`, `is_readonly()`) являются **методами**, а не property (за исключением `Trigger.active` и `Procedure.proc_type`).
-3. Когда Firebird получает `SELECT ID FROM DOC_ORDERS LIMIT 5`, парсер воспринимает `LIMIT` как алиас таблицы и возвращает `Token unknown - 5` (без слова `LIMIT`). Проброс подсказки линтера (`FB001`) в `error.hint` закрывает эту «слепую зону» нативных ошибок Firebird.
+## Completed Work
 
----
+1. **Evaluation notes:** created `docs/eval-notes.md` recording `Qwen/Qwen3.8-27B-FP8` (RedCode) and its `guided` profile alignment.
+2. **Native Firebird 5.0.4 client in `Dockerfile.dev`:** copied `libfbclient.so.5.0.4` directly from `firebirdsql/firebird:5` (+ `libtommath1`) so `firebird.lib.monitor.Monitor(con)` natively handles Firebird 5 `TIMESTAMP WITH TIME ZONE` (with a fallback SQL query retained in `db.py`).
+3. **Core modules implemented:**
+   - `src/fb_harness/guardrails.py` (`T2.3`): `sqlparse`-based `validate_readonly_select()`, `is_dev_rollback_ddl()`, `validate_write_sql()`, `ConfirmationStore` (`.fb-harness-pending.json`, SHA-256 token, 5-min TTL), `mask_rows()`, and `append_audit_log()` (`audit.jsonl`).
+   - `src/fb_harness/linter.py` (`T2.4`): 10 token-based static lint rules (`FB001`–`FB010`).
+   - `src/fb_harness/db.py` (`T2.1`): `READONLY_TPB`, `SET STATEMENT TIMEOUT`, `PREPARE` + `plan` / `explained_plan` + `NATURAL` detection, `dev` DDL rollback in `finally`, `sample_query()` with PII masking and `MON$IO_STATS`/`MON$RECORD_STATS` deltas, `get_health_snapshot()`, and two-phase `apply_sql()`.
+   - `src/fb_harness/metadata.py` (`T2.2`): `get_db_info()`, `search_objects()`, `get_table_schema()`, `get_object_source()`, and bidirectional `get_dependencies()` over `firebird.lib.schema`.
+   - `src/fb_harness/mcp_server.py` (`T2.5`): built on `MCPServer` (`mcp==2.4.1`), registering 8 read/dev `fb_*` tools + 9th `fb_apply_sql` in `write` mode, supporting `stdio` and `streamable-http` (`/mcp` & `/health`).
+4. **Tests (`T2.6`):** `test_linter.py`, `test_guardrails.py`, `test_metadata_integration.py`, `test_mcp_tools.py`.
 
-## Итоговые проверки
+## Engineering Notes
+- In `mcp 2.x`, `FastMCP` was renamed to `MCPServer` (`from mcp.server.mcpserver import MCPServer`).
+- In `firebird-lib==2.1.0`, boolean flags on schema/monitor objects are methods (`()`), except `Trigger.active` and `Procedure.proc_type`.
+- Firebird parses `SELECT ... LIMIT 5` as table alias `LIMIT` (`Token unknown - 5`); propagating linter hint `FB001` into `error.hint` makes errors immediately actionable.
+
+## Verification
 - `uv run pytest`: **31 passed in 1.67s**
 - `uv run ruff check`: **All checks passed!**

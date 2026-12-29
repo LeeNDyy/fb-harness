@@ -1,70 +1,70 @@
-# Интеграция `firebird-agent-harness` с RedCode (РЕД СОФТ)
+# Integrating `firebird-agent-harness` with RedCode (RED SOFT)
 
-`firebird-agent-harness` спроектирован для нативной работы с **RedCode** (включая open-weight модели, такие как **`Qwen/Qwen3.8-27B-FP8`**) и совместим по переменным окружения с корпоративным `rdb-mcp-server`.
+`firebird-agent-harness` is designed for native operation with **RedCode** (including open-weight models such as **`Qwen/Qwen3.8-27B-FP8`**) and shares environment variable names with enterprise `rdb-mcp-server`.
 
-## Рекомендуемый профиль
-Для open-weight моделей класса 27B–32B (например, `Qwen/Qwen3.8-27B-FP8` в RedCode) используйте профиль **`--profile guided`** — он подключает компактный набор из 8 MCP-тулов, короткие скиллы `firebird-*`, слэш-команды `fb-*` и пошаговый блок `AGENTS.md`.
-
----
-
-## Быстрая установка одной командой
-
-### В текущий проект (`--scope project`, по умолчанию)
-```bash
-fb-harness init --target redcode --scope project --profile guided
-redcode reload
-```
-Будут аккуратно добавлены (без повреждения чужих файлов и конфигов):
-- `.redcode/skills/firebird-*/SKILL.md` — навыки диалекта Firebird 5.0 / PSQL (вызываются через `@firebird-workflow` или `/skills`);
-- `.redcode/commands/fb-check.md`, `fb-health.md`, `fb-explain.md` — пользовательские команды RedCode;
-- блок внутри маркеров `<!-- fb-harness:start ... --> ... <!-- fb-harness:end -->` в `./AGENTS.md`;
-- запись `mcp.servers.firebird-harness` в `redcode.json` (с предварительным бэкапом `redcode.json.fb-harness.bak`).
-
-### Глобально на компьютер пользователя (`--scope user`)
-```bash
-fb-harness init --target redcode --scope user --profile guided
-redcode reload
-```
-Устанавливает в `~/.config/redcode/skills/firebird-*`, `~/.config/redcode/commands/fb-*.md`, `~/.config/redcode/AGENTS.md` и `~/.config/redcode/redcode.json`.
-
-*(Для предпросмотра без записи на диск добавьте `--dry-run`; для чистого удаления — `fb-harness uninstall --target redcode [--scope project|user]`.)*
+## Recommended Profile
+For 27B–32B open-weight models (such as `Qwen/Qwen3.8-27B-FP8` in RedCode), use the default **`guided`** profile — it connects the 8 compact MCP tools, concise `firebird-*` skills, `fb-*` commands, and a step-by-step `AGENTS.md` workflow.
 
 ---
 
-## Варианты подключения MCP
+## One-Command Setup
 
-### Вариант 1: Локальный `stdio` (основной, без лишних портов)
-Через `redcode.json` (прописывается автоматически командой `fb-harness init --target redcode`):
+### Project Scope (default)
+```bash
+fb-harness init redcode
+redcode reload
+```
+Non-destructively installs (without modifying unrelated user files or configs):
+- `.redcode/skills/firebird-*/SKILL.md` — Firebird 5.0 / PSQL skills;
+- `.redcode/commands/fb-check.md`, `fb-health.md`, `fb-explain.md` — custom RedCode commands;
+- marker-bounded block `<!-- fb-harness:start ... --> ... <!-- fb-harness:end -->` in `./AGENTS.md`;
+- `mcp.firebird-harness` entry in `redcode.json` (creating `redcode.json.fb-harness.bak` first).
+
+### User / Global Scope (`-g` / `--scope user`)
+```bash
+fb-harness init redcode -g
+redcode reload
+```
+Installs into `~/.config/redcode/skills/firebird-*`, `~/.config/redcode/commands/fb-*.md`, `~/.config/redcode/AGENTS.md`, and `~/.config/redcode/redcode.json`.
+
+*(Add `-n` / `--dry-run` to preview changes; run `fb-harness uninstall redcode [-g]` to remove only `fb-harness` entries.)*
+
+---
+
+## MCP Connection Options
+
+### Option 1: Local `stdio` (default, no open ports)
+Configured automatically in `redcode.json` by `fb-harness init redcode`:
 ```json
 {
   "mcp": {
-    "servers": {
-      "firebird-harness": {
-        "type": "local",
-        "command": ["fb-harness", "mcp", "--access-mode", "restricted"]
-      }
+    "firebird-harness": {
+      "type": "local",
+      "command": ["fb-harness", "mcp", "--access-mode", "restricted"],
+      "enabled": true
     }
   }
 }
 ```
-Либо вручную через CLI RedCode:
+Or manually via the RedCode CLI:
 ```bash
 redcode mcp add firebird-harness -- fb-harness mcp --access-mode restricted
 ```
 
-### Вариант 2: Удалённый / Docker HTTP (`streamable-http`: `/mcp` и `/health`)
-Если `fb-harness` запущен в Docker-контейнере (например, на машине без локального `libfbclient`):
+### Option 2: Remote / Docker HTTP (`streamable-http`: `/mcp` & `/health`)
+When running `fb-harness` inside Docker (e.g. on a machine without host `libfbclient`):
 ```bash
 fb-harness mcp --transport http --host 127.0.0.1 --port 3003 --access-mode restricted
 ```
-Затем подключите в RedCode:
+Connect RedCode:
 ```bash
 redcode mcp add firebird-harness --url http://127.0.0.1:3003/mcp
+redcode reload
 ```
-Проверка готовности сервиса: `GET http://127.0.0.1:3003/health`.
+Health check: `GET http://127.0.0.1:3003/health`.
 
-### Вариант 3: CLI-fallback (если MCP отключён)
-Все 9 операций MCP доступны как CLI-команды с `--json`:
+### Option 3: CLI Fallback (when MCP is disabled)
+All 9 MCP operations have `--json` CLI mirrors:
 ```bash
 fb-harness info --json
 fb-harness search orders --type table --json
@@ -78,8 +78,8 @@ fb-harness health --json
 
 ---
 
-## Совместимость с `rdb-mcp-server`
-Используются те же переменные окружения:
+## Compatibility with `rdb-mcp-server`
+Uses the exact same environment variables:
 ```env
 FIREBIRD_HOST=127.0.0.1
 FIREBIRD_PORT=3050
@@ -87,4 +87,4 @@ FIREBIRD_DATABASE=/var/lib/firebird/data/erp_eval.fdb
 FIREBIRD_USER=SYSDBA
 FIREBIRD_PASSWORD=masterkey
 ```
-Навыки `.redcode/skills/firebird-*` и линтер `fb-harness check` работают как с `firebird-harness`, так и рядом с корпоративным `rdb-mcp-server`.
+`.redcode/skills/firebird-*` and `fb-harness check` work both with `firebird-harness` and alongside enterprise `rdb-mcp-server`.

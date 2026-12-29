@@ -109,7 +109,7 @@ def chart_01_accuracy_before_after() -> str:
     plot_h = h - pad_t - pad_b
 
     parts: list[str] = []
-    parts.append(_text(32, 36, "PREPARE % и Exact Result %", 17, "700", "#0f172a"))
+    parts.append(_text(32, 36, "PREPARE % & Exact Result %", 17, "700", "#0f172a"))
 
     legend = [
         ("#fda4af", "#e11d48", "PREPARE (baseline)", 32),
@@ -165,7 +165,7 @@ def chart_02_plan_and_io_efficiency() -> str:
     w, h = 760, 380
     parts: list[str] = []
 
-    parts.append(_text(32, 36, "Good Plan % и IO Efficiency", 17, "700", "#0f172a"))
+    parts.append(_text(32, 36, "Good Plan % & IO Efficiency", 17, "700", "#0f172a"))
     parts.append('  <rect x="32" y="52" width="12" height="12" rx="2.5" fill="#fb7185" stroke="#e11d48"/>')
     parts.append(_text(50, 62, "baseline", 11.5, "500", "#475569"))
     parts.append('  <rect x="130" y="52" width="12" height="12" rx="2.5" fill="#10b981" stroke="#059669"/>')
@@ -247,17 +247,17 @@ def chart_03_failure_elimination() -> str:
     w, h = 760, 350
     parts: list[str] = []
 
-    parts.append(_text(32, 36, "Ошибки по категориям (n = 48)", 17, "700", "#0f172a"))
+    parts.append(_text(32, 36, "Failures by Category (n = 48)", 17, "700", "#0f172a"))
     parts.append('  <rect x="32" y="52" width="12" height="12" rx="2.5" fill="#e11d48"/>')
     parts.append(_text(50, 62, "baseline", 11.5, "500", "#475569"))
     parts.append('  <rect x="130" y="52" width="12" height="12" rx="2.5" fill="#059669"/>')
     parts.append(_text(148, 62, "harness", 11.5, "500", "#475569"))
 
     rows = [
-        ("Схема (-206)", 12, 0),
-        ("Диалект (-104)", 10, 0),
-        ("Линтер", 1, 0),
-        ("Логика", 2, 3),
+        ("Schema (-206)", 12, 0),
+        ("Dialect (-104)", 10, 0),
+        ("Linter", 1, 0),
+        ("Logic", 2, 3),
     ]
 
     x_left, x_right = 160, 710
@@ -312,7 +312,7 @@ def chart_04_accuracy_vs_cost() -> str:
     )
 
     parts: list[str] = []
-    parts.append(_text(32, 36, "Exact Result % vs Токены", 17, "700", "#0f172a"))
+    parts.append(_text(32, 36, "Exact Result % vs Tokens", 17, "700", "#0f172a"))
     parts.append('  <circle cx="38" cy="58" r="5" fill="#ffffff" stroke="#475569" stroke-width="2"/>')
     parts.append(_text(50, 62, "baseline", 11.5, "500", "#475569"))
     parts.append('  <circle cx="132" cy="58" r="5.5" fill="#059669"/>')
@@ -366,7 +366,7 @@ def chart_04_accuracy_vs_cost() -> str:
     parts.append(_text(sx2 + 12, sy2 + 4, "Sol", 12, "700", "#2563eb", "start"))
     parts.append(_text(qx2, qy2 - 14, "Qwen 27B", 12, "700", "#d97706", "middle"))
 
-    parts.append(_text(pad_l + plot_w / 2, h - 14, "Токены (16 задач)", 11.5, "600", "#475569", "middle"))
+    parts.append(_text(pad_l + plot_w / 2, h - 14, "Total Tokens (16 tasks)", 11.5, "600", "#475569", "middle"))
     parts.append(
         f'  <text x="18" y="{pad_t + plot_h / 2:.1f}" font-size="11.5" font-weight="600" fill="#475569" '
         f'text-anchor="middle" transform="rotate(-90 18 {pad_t + plot_h / 2:.1f})">Exact Result %</text>'

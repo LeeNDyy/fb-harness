@@ -1,15 +1,15 @@
-# Интеграция `fb-harness check` в Hooks и CI
+# Integrating `fb-harness check` with Hooks & CI
 
-Команда `fb-harness check` возвращает exit code **`0`** при успешной проверке и **`1`** при:
-- ошибке статического линтера Firebird 5.0 (`FB001`–`FB010`, `severity="error"`),
-- ошибке `PREPARE` на живом сервере Firebird,
-- наличии `NATURAL` scan (если передан флаг `--fail-on-natural`).
+`fb-harness check` exits with code **`0`** on success and **`1`** when:
+- the Firebird 5.0 static linter reports an error (`FB001`–`FB010`, `severity="error"`),
+- live Firebird `PREPARE` fails, or
+- an unintended `NATURAL` table scan is detected (when `--fail-on-natural` is passed).
 
 ---
 
-## 1. Claude Code (`PostToolUse` hook для `.sql` файлов)
+## 1. Claude Code (`PostToolUse` hook for `.sql` files)
 
-Добавьте в `.claude/settings.json` (проверяет любой сохранённый/отредактированный `.sql`-файл через `fb-harness check --no-db`, либо без `--no-db` при наличии тестовой БД):
+Add to `.claude/settings.json` to lint every written/edited `.sql` file via `fb-harness check --no-db` (or drop `--no-db` when a dev database is running):
 
 ```json
 {
@@ -29,13 +29,13 @@
 }
 ```
 
-Для проверки против локальной тестовой БД с запретом `NATURAL` scan замените `'--no-db'` на `'--fail-on-natural'`.
+To validate against a live local database and reject `NATURAL` scans, replace `'--no-db'` with `'--fail-on-natural'`.
 
 ---
 
 ## 2. `pre-commit` (`.pre-commit-config.yaml`)
 
-Быстрая офлайн-проверка всех `.sql`-файлов перед коммитом (без подключения к БД):
+Fast offline lint across all `.sql` files before commit (no database connection needed):
 
 ```yaml
 repos:
@@ -53,7 +53,7 @@ repos:
 
 ## 3. CI (GitHub Actions / GitLab CI)
 
-Проверка миграций и SQL-запросов против поднятого контейнера `firebirdsql/firebird:5`:
+Validate migrations and queries against a `firebirdsql/firebird:5` service container:
 
 ```bash
 for f in sql/**/*.sql; do

@@ -5,7 +5,7 @@
     </style>
   </defs>
   <rect x="0.5" y="0.5" width="759" height="379" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
-  <text x="32.0" y="36.0" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">Good Plan % и IO Efficiency</text>
+  <text x="32.0" y="36.0" font-size="17" font-weight="700" fill="#0f172a" text-anchor="start">Good Plan % &amp; IO Efficiency</text>
   <rect x="32" y="52" width="12" height="12" rx="2.5" fill="#fb7185" stroke="#e11d48"/>
   <text x="50.0" y="62.0" font-size="11.5" font-weight="500" fill="#475569" text-anchor="start">baseline</text>
   <rect x="130" y="52" width="12" height="12" rx="2.5" fill="#10b981" stroke="#059669"/>

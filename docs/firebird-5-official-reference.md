@@ -1,90 +1,90 @@
-# Официальная спецификация Firebird 5.0 / РЕД База Данных 5 (база правды для MCP и Skills)
+# Official Firebird 5.0 / Red Database 5 Reference (Ground Truth for MCP & Skills)
 
-> **Источники (официальная документация):**
+> **Official Sources:**
 > - Firebird 5.0 Language Reference (`firebirdsql.org`)
 > - Firebird 5.0 Release Notes (`firebirdsql.org`)
-> - Документация `firebird-driver` / `firebird-lib` (`FirebirdSQL/python3-driver`, `FirebirdSQL/python3-lib`)
-> - Сопоставление с РЕД База Данных 5 (ядро Firebird 5.0, ODS 13.1 + корпоративные/ФСТЭК-модули)
+> - `firebird-driver` / `firebird-lib` documentation (`FirebirdSQL/python3-driver`, `FirebirdSQL/python3-lib`)
+> - Red Database 5 alignment (Firebird 5.0 core, ODS 13.1 + enterprise/security modules)
 >
-> Этот документ используется как единый источник правды при написании `mcp_server.py`, `metadata.py`, `linter.py`, `skills/firebird-*` (Этап 4) и эталонных задач `evals/tasks/` (Этап 5). Все SQL/PSQL-примеры в скиллах дополнительно прогоняются через живой `PREPARE` на Firebird 5.0.4.
+> This document serves as the single ground-truth reference for `mcp_server.py`, `metadata.py`, `linter.py`, `skills/firebird-*`, and the 16 benchmark tasks in `evals/tasks/`. Every SQL/PSQL example in `skills/` is additionally verified live via `PREPARE` against Firebird 5.0.4.
 
 ---
 
-## 1. Что нового именно в Firebird 5.0 (чего LLM часто не знают или путают с FB 2.5/3.0)
+## 1. What's New in Firebird 5.0 (Often Missed or Confused with FB 2.5/3.0 by LLMs)
 
-1. **Partial Indexes (частичные индексы с `WHERE`):**
+1. **Partial Indexes (`CREATE INDEX ... WHERE ...`):**
    - `CREATE INDEX idx_active ON doc_orders (contragent_id) WHERE status_code IN ('CNF', 'SHP');`
-   - Можно комбинировать с expression-индексом: `CREATE INDEX ... ON tbl COMPUTED BY (...) WHERE ...;`
-   - Оптимизатор использует частичный индекс только если `WHERE` запроса логически влечёт условие индекса.
-   - Метаданные хранятся в `RDB$INDICES.RDB$CONDITION_SOURCE` (в `firebird.lib.schema.Index` доступно как `idx.condition` — **докрутить выдачу `condition_source` в `fb_get_table_schema`**).
-2. **Лимит `IN (...)` увеличен с 1 500 до 65 535 элементов:**
-   - Константные списки `IN` в FB 5.0 кешируются как бинарное дерево поиска и сканируются эффективнее. Не писать в скиллах устаревшее «лимит 1500» как ограничение FB 5.0 (можно лишь упомянуть про legacy FB ≤ 4.0).
-3. **Многострочный `RETURNING` в DML:**
-   - `INSERT / UPDATE / DELETE ... RETURNING ...` в FB 5.0 поддерживает возврат **нескольких строк** (а не только одиночной строки, как в FB ≤ 4.0).
+   - Combinable with expression indexes: `CREATE INDEX ... ON tbl COMPUTED BY (...) WHERE ...;`
+   - The optimizer only uses a partial index when the query `WHERE` logically implies the index predicate.
+   - Stored in `RDB$INDICES.RDB$CONDITION_SOURCE` (exposed by `firebird.lib.schema.Index.condition` and surfaced as `condition_source` in `fb_get_table_schema`).
+2. **`IN (...)` list limit raised from 1,500 to 65,535 elements:**
+   - Constant `IN` lists are cached as a binary search tree in FB 5.0. Never cite the legacy 1,500 limit as a FB 5.0 restriction (mention only for legacy FB <= 4.0).
+3. **Multi-row `RETURNING` in DML:**
+   - `INSERT / UPDATE / DELETE ... RETURNING ...` supports multi-row result sets in FB 5.0 (unlike FB <= 4.0, which was single-row only).
 4. **`SKIP LOCKED`:**
-   - Поддерживается в `SELECT ... WITH LOCK SKIP LOCKED`, `UPDATE ... SKIP LOCKED`, `DELETE ... SKIP LOCKED` (паттерн очередей задач).
-5. **Расширенный `MERGE`:**
-   - Поддерживается `WHEN NOT MATCHED BY SOURCE` (помимо `WHEN MATCHED` и `WHEN NOT MATCHED BY TARGET`).
-6. **Новый оптимизатор и `EXPLAIN PLAN`:**
-   - Предварительное вычисление инвариантных предикатов (`Filter (preliminary)`).
-   - Параллельные операции обслуживания (`ParallelWorkers`: создание/перестроение индексов, `gbak`, `gfix` sweep).
-7. **Встроенный профилировщик и кеш скомпилированных запросов:**
-   - Системный пакет `RDB$PROFILER` (`START_SESSION`, плагин `Default_Profiler`) — профилирование SQL и PSQL построчно с точностью до наносекунд.
-   - Новая таблица мониторинга `MON$COMPILED_STATEMENTS` (`MON$SQL_TEXT`, `MON$EXPLAINED_PLAN`, `MON$OBJECT_NAME`, `MON$STAT_ID`).
+   - Supported in `SELECT ... WITH LOCK SKIP LOCKED`, `UPDATE ... SKIP LOCKED`, and `DELETE ... SKIP LOCKED` (job-queue pattern).
+5. **Extended `MERGE`:**
+   - Supports `WHEN NOT MATCHED BY SOURCE` alongside `WHEN MATCHED` and `WHEN NOT MATCHED BY TARGET`.
+6. **Optimizer & `EXPLAIN PLAN` improvements:**
+   - Preliminary invariant predicate evaluation (`Filter (preliminary)`).
+   - Parallel maintenance workers (`ParallelWorkers` for index creation/rebuild, `gbak`, and `gfix` sweep).
+7. **Built-in Profiler & Compiled Statement Cache:**
+   - System package `RDB$PROFILER` (`START_SESSION`, `Default_Profiler` plugin) for nanosecond-resolution SQL/PSQL profiling.
+   - New monitoring table `MON$COMPILED_STATEMENTS` (`MON$SQL_TEXT`, `MON$EXPLAINED_PLAN`, `MON$OBJECT_NAME`, `MON$STAT_ID`).
 
 ---
 
-## 2. Подтверждённые правила диалекта SQL (Firebird 5.0 Language Reference)
+## 2. Verified SQL Dialect Rules (Firebird 5.0 Language Reference)
 
-| Тема | Точный синтаксис и поведение Firebird 5.0 |
+| Topic | Exact Firebird 5.0 Syntax & Behavior |
 |---|---|
-| **Пагинация** | `SELECT FIRST N [SKIP M] ...` ИЛИ `... ORDER BY ... ROWS M TO N` ИЛИ стандарт SQL `... ORDER BY ... OFFSET M ROWS FETCH NEXT N ROWS ONLY`. Нет `LIMIT` и нет голого `OFFSET N` без `ROW`/`ROWS`. |
-| **Поиск по строкам** | `CONTAINING` (регистронезависимый поиск подстроки с учётом collation), `STARTING WITH` (префикс, умеет использовать обычный индекс), `SIMILAR TO` (SQL-регулярка по **всей строке**, не по подстроке). Нет `ILIKE`. |
-| **Агрегация строк** | `LIST(expr [, delimiter])`. Нет `STRING_AGG` / `GROUP_CONCAT`. **Нюанс FB 5.0:** порядок элементов `LIST()` не гарантируется без предварительно отсортированного подзапроса/CTE; `LIST()` нельзя использовать с `ORDER BY` внутри оконной функции `OVER (...)`. |
-| **NULL-значения** | `COALESCE(...)`, `NULLIF(...)`, `IS [NOT] DISTINCT FROM` (безопасное сравнение с учётом `NULL`). Нет `IFNULL`, `NVL`, `ISNULL`. |
-| **Сортировка `NULL`** | В Firebird 2.0–5.0 по умолчанию `NULL` считается «меньше» любого значения: `ASC` → `NULLS FIRST`, `DESC` → `NULLS LAST`. Явное `ASC NULLS LAST` или `DESC NULLS FIRST` **не позволяет использовать индекс для сортировки**. |
-| **Даты и время** | `CURRENT_DATE`, `CURRENT_TIMESTAMP` (без скобок — нет `NOW()`/`GETDATE()`), `DATEADD(amount unit TO dt)` / `DATEADD(unit, amount, dt)`, `DATEDIFF(unit FROM d1 TO d2)` / `DATEDIFF(unit, d1, d2)`. |
-| **Оконные функции и CTE** | Полная поддержка `WITH [RECURSIVE]`, `OVER (PARTITION BY ... ORDER BY ...)`, именованной секции `WINDOW w AS (...)` и **`LATERAL`** derived tables (с FB 4.0+). |
-| **Идентификаторы / автоинкремент** | `BIGINT GENERATED BY DEFAULT AS IDENTITY` (нельзя совмещать с именем `DOMAIN`!) или `CREATE SEQUENCE` + `NEXT VALUE FOR`. Нет `AUTO_INCREMENT`, `SERIAL`. |
-| **Контекстные переменные** | `RDB$GET_CONTEXT('SYSTEM' \| 'USER_SESSION' \| 'USER_TRANSACTION', 'VAR')` и `RDB$SET_CONTEXT(...)`. |
+| **Pagination** | `SELECT FIRST N [SKIP M] ...` OR `... ORDER BY ... ROWS M TO N` OR SQL-standard `... ORDER BY ... OFFSET M ROWS FETCH NEXT N ROWS ONLY`. No `LIMIT` and no bare `OFFSET N` without `ROW`/`ROWS`. |
+| **String matching** | `CONTAINING` (case-insensitive substring match respecting collation), `STARTING WITH` (prefix match, can use a regular index), `SIMILAR TO` (SQL regex matching the **entire string**, not a substring). No `ILIKE`. |
+| **String aggregation** | `LIST(expr [, delimiter])`. No `STRING_AGG` / `GROUP_CONCAT`. **FB 5.0 note:** element order is not guaranteed without a pre-ordered subquery/CTE; `LIST()` cannot be used with `ORDER BY` inside window `OVER (...)`. |
+| **NULL handling** | `COALESCE(...)`, `NULLIF(...)`, `IS [NOT] DISTINCT FROM`. No `IFNULL`, `NVL`, `ISNULL`. |
+| **`NULL` ordering** | Default in Firebird 2.0–5.0 treats `NULL` as smaller than any value: `ASC` -> `NULLS FIRST`, `DESC` -> `NULLS LAST`. Explicit `ASC NULLS LAST` or `DESC NULLS FIRST` **disables index-based sorting**. |
+| **Date & time** | `CURRENT_DATE`, `CURRENT_TIMESTAMP` (no parentheses — no `NOW()`/`GETDATE()`), `DATEADD(amount unit TO dt)` / `DATEADD(unit, amount, dt)`, `DATEDIFF(unit FROM d1 TO d2)` / `DATEDIFF(unit, d1, d2)`. |
+| **Window functions & CTEs** | Full support for `WITH [RECURSIVE]`, `OVER (PARTITION BY ... ORDER BY ...)`, named `WINDOW w AS (...)`, and **`LATERAL`** derived tables (FB 4.0+). |
+| **Identity / sequences** | `BIGINT GENERATED BY DEFAULT AS IDENTITY` (cannot be combined with a `DOMAIN`!) or `CREATE SEQUENCE` + `NEXT VALUE FOR`. No `AUTO_INCREMENT` / `SERIAL`. |
+| **Context variables** | `RDB$GET_CONTEXT('SYSTEM' \| 'USER_SESSION' \| 'USER_TRANSACTION', 'VAR')` and `RDB$SET_CONTEXT(...)`. |
 
 ---
 
-## 3. Подтверждённые правила PSQL (Firebird 5.0 Language Reference)
+## 3. Verified PSQL Rules (Firebird 5.0 Language Reference)
 
-1. **`SELECTABLE` vs `EXECUTABLE` процедуры:**
-   - Selectable (`SELECT * FROM sp(...)`) обязаны вызывать `SUSPEND;` для выдачи каждой строки.
-   - Executable (`EXECUTE PROCEDURE sp(...)`) не используют `SUSPEND`.
-2. **`EXECUTE BLOCK`:** анонимный блок PSQL с опциональными входными/выходными параметрами и `SUSPEND`.
-3. **`IN AUTONOMOUS TRANSACTION DO BEGIN ... END`:** независимая транзакция внутри PSQL (фиксируется сразу при успехе, даже если внешняя транзакция откатится).
-4. **Пакеты (`CREATE PACKAGE`):**
-   - Заголовок: `CREATE [OR ALTER] PACKAGE ...` / `RECREATE PACKAGE ...` (поддерживается `SQL SECURITY {INVOKER | DEFINER}`).
-   - Тело: **`CREATE PACKAGE BODY`** или **`RECREATE PACKAGE BODY`** (`CREATE OR ALTER PACKAGE BODY` не поддерживается!).
-5. **Обработка ошибок (`WHEN`):**
-   - Современный стандарт Firebird 5.0: **`WHEN SQLSTATE '23000' DO`**, **`WHEN GDSCODE ... DO`**, **`WHEN EXCEPTION ... DO`**, **`WHEN ANY DO`**.
-   - `WHEN SQLCODE` официально помечен как **deprecated** (поддерживается для обратной совместимости; в скиллах рекомендовать `SQLSTATE` / `GDSCODE` / `EXCEPTION`).
-
----
-
-## 4. Оптимизатор, `RDB$STATISTICS` и `MON$`-таблицы
-
-- **`RDB$STATISTICS`:** хранит селективность ключа индекса (`1 / число_уникальных_значений`, чем меньше — тем лучше селективность). Автоматически при DML не пересчитывается — требуется `SET STATISTICS INDEX <name>`.
-- **Типовые ловушки `NATURAL` scan:**
-  - Функции над индексированной колонкой в `WHERE` (`EXTRACT(YEAR FROM d) = 2025`, `UPPER(name) = ...` без expression-индекса).
-  - Несоответствие порядку колонок составного индекса.
-  - `ASC NULLS LAST` / `DESC NULLS FIRST` (отключают индексную сортировку).
-- **`MON$STAT_GROUP` в `MON$IO_STATS` и `MON$RECORD_STATS`:**
-  - `0` = Database, `1` = Attachment (используем в `sample_query` для замера I/O текущего `CURRENT_CONNECTION`), `2` = Transaction, `3` = Statement, `4` = Call (PSQL).
+1. **`SELECTABLE` vs `EXECUTABLE` procedures:**
+   - Selectable (`SELECT * FROM sp(...)`) must call `SUSPEND;` to emit each row.
+   - Executable (`EXECUTE PROCEDURE sp(...)`) must not use `SUSPEND`.
+2. **`EXECUTE BLOCK`:** anonymous PSQL block with optional input/output parameters and `SUSPEND`.
+3. **`IN AUTONOMOUS TRANSACTION DO BEGIN ... END`:** independent transaction inside PSQL (commits immediately on success even if the outer transaction rolls back).
+4. **Packages (`CREATE PACKAGE`):**
+   - Header: `CREATE [OR ALTER] PACKAGE ...` / `RECREATE PACKAGE ...` (supports `SQL SECURITY {INVOKER | DEFINER}`).
+   - Body: **`CREATE PACKAGE BODY`** or **`RECREATE PACKAGE BODY`** (`CREATE OR ALTER PACKAGE BODY` is NOT valid in Firebird!).
+5. **Error handling (`WHEN`):**
+   - Modern Firebird 5.0 standard: **`WHEN SQLSTATE '23000' DO`**, **`WHEN GDSCODE ... DO`**, **`WHEN EXCEPTION ... DO`**, **`WHEN ANY DO`**.
+   - `WHEN SQLCODE` is officially **deprecated** (kept only for backward compatibility; prefer `SQLSTATE` / `GDSCODE` / `EXCEPTION`).
 
 ---
 
-## 5. Аудит уже написанного кода Этапов 1–2 против официальной документации
+## 4. Optimizer, `RDB$STATISTICS`, and `MON$` Tables
 
-| Проверка | Статус | Вывод |
+- **`RDB$STATISTICS`:** stores key selectivity (`1 / distinct_values` — lower is more selective). Not automatically refreshed on DML; requires `SET STATISTICS INDEX <name>`.
+- **Common `NATURAL` scan traps:**
+  - Functions wrapping an indexed column in `WHERE` (`EXTRACT(YEAR FROM d) = 2025`, `UPPER(name) = ...` without an expression index).
+  - Skipping the leading column of a composite index.
+  - `ASC NULLS LAST` / `DESC NULLS FIRST` (prevents index order navigation).
+- **`MON$STAT_GROUP` in `MON$IO_STATS` and `MON$RECORD_STATS`:**
+  - `0` = Database, `1` = Attachment (used in `sample_query` for `CURRENT_CONNECTION` I/O deltas), `2` = Transaction, `3` = Statement, `4` = Call (PSQL).
+
+---
+
+## 5. Audit of Implementation Against Official Documentation
+
+| Check | Status | Notes |
 |---|---|---|
-| `MON$STAT_GROUP = 1` в `db.py` (`sample_query`) | Верно | Точно соответствует Attachment-уровню по официальным докам Firebird 5.0. |
-| `TraAccessMode.READ` + `READ_COMMITTED_READ_CONSISTENCY` в `db.py` | Верно | Рекомендуемый default-уровень изоляции Firebird 4+/5+. |
-| `RECREATE PACKAGE BODY` в `schema.sql` + правило `FB010` в `linter.py` | Верно | Подтверждено и доками, и живым Firebird 5.0.4. |
-| Частичные индексы Firebird 5.0 (`WHERE` в `CREATE INDEX`) в `metadata.py` | **Улучшить** | Добавить поле `condition_source` (`idx.condition` из `firebird.lib.schema.Index`) в `fb_get_table_schema`, чтобы агент видел условие частичных индексов Firebird 5.0. |
-| `WHEN SQLSTATE` vs deprecated `WHEN SQLCODE` | **Учесть в Этапе 4** | В `skills/firebird-psql-patterns/SKILL.md` давать `WHEN SQLSTATE` как основной вариант, а `WHEN SQLCODE` упоминать как устаревший. |
-| `LATERAL`, многострочный `RETURNING`, `SKIP LOCKED`, `IN` до 65 535, частичные индексы, `RDB$PROFILER`, `MON$COMPILED_STATEMENTS` | **Учесть в Этапе 4** | Включить в `skills/firebird-sql-dialect` и `skills/firebird-performance`, чтобы скиллы отражали реальный Firebird 5.0, а не устаревшие факты из 2.5/3.0. |
+| `MON$STAT_GROUP = 1` in `db.py` (`sample_query`) | Verified | Matches Attachment-level stats in Firebird 5.0 docs. |
+| `TraAccessMode.READ` + `READ_COMMITTED_READ_CONSISTENCY` in `db.py` | Verified | Recommended default isolation level in Firebird 4+/5+. |
+| `RECREATE PACKAGE BODY` in `schema.sql` + lint rule `FB010` | Verified | Confirmed against both official docs and live Firebird 5.0.4. |
+| Partial indexes (`WHERE` in `CREATE INDEX`) in `metadata.py` | Done | Added `condition_source` (`idx.condition` from `firebird.lib.schema.Index`) to `fb_get_table_schema`. |
+| `WHEN SQLSTATE` vs deprecated `WHEN SQLCODE` | Done | Documented `WHEN SQLSTATE` as primary in `skills/firebird-psql-patterns/SKILL.md`. |
+| FB 5.0 features (`LATERAL`, multi-row `RETURNING`, `SKIP LOCKED`, `IN` 65,535, partial indexes, `RDB$PROFILER`, `MON$COMPILED_STATEMENTS`) | Done | Included in `skills/firebird-sql-dialect` and `skills/firebird-performance`. |

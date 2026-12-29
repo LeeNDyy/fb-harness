@@ -1,51 +1,51 @@
-# Архитектура `firebird-agent-harness`
+# Architecture of `firebird-agent-harness`
 
-## Зачем нужен harness, а не «просто MCP-сервер»
+## Why a Harness Instead of "Just an MCP Server"
 
-Большинство LLM обучены на PostgreSQL и MySQL, поэтому при работе с Firebird 5.0 / РЕД База Данных 5 они регулярно допускают 4 класса ошибок:
-1. **Диалектные галлюцинации** (`LIMIT`, `ILIKE`, `IFNULL`, `STRING_AGG`, `NOW()`, `SERIAL`, `CREATE OR ALTER PACKAGE BODY`).
-2. **Галлюцинации схемы** в больших legacy-базах (`REF_*`, `DOC_*`, `REG_*`, `CHAR(N)` с хвостовыми пробелами, скрытые триггеры).
-3. **Ошибки PSQL** (забытый `SUSPEND`, неправильные типы параметров процедур, deprecated `WHEN SQLCODE`).
-4. **Провалы производительности** (`NATURAL` full-table scan на больших таблицах).
+Most LLMs are trained heavily on PostgreSQL and MySQL, so when working with Firebird 5.0 / Red Database 5 they repeatedly hit 4 failure classes:
+1. **Dialect hallucinations** (`LIMIT`, `ILIKE`, `IFNULL`, `STRING_AGG`, `NOW()`, `SERIAL`, `CREATE OR ALTER PACKAGE BODY`).
+2. **Schema hallucinations** in large legacy databases (`REF_*`, `DOC_*`, `REG_*`, `CHAR(N)` trailing-space padding, hidden triggers).
+3. **PSQL mistakes** (missing `SUSPEND`, wrong procedure parameter types, deprecated `WHEN SQLCODE`).
+4. **Performance regressions** (`NATURAL` full-table scans on large fact tables).
 
-Голого MCP-сервера с 30–120 инструментами недостаточно: у локальных и open-weight моделей (например, `Qwen/Qwen3.8-27B-FP8` в RedCode) раздутый список инструментов вызывает *context rot* и деградацию выбора тулов.
+A raw MCP server exposing 30–120 tools is not enough: on local and open-weight models (such as `Qwen/Qwen3.8-27B-FP8` in RedCode), a bloated tool list causes *context rot* and degraded tool selection.
 
-## Принцип AAA (Analyst → Actor → Auditor) и Token Budget
+## AAA Principle (Analyst -> Actor -> Auditor) & Token Budget
 
-`firebird-agent-harness` разделяет роли:
-- **Analyst (LLM-агент):** читает только нужную часть схемы, генерирует SQL/PSQL.
-- **Actor (`mcp_server.py` + `cli.py` + `db.py`):** даёт ровно **8 компактных read/dev инструментов** (плюс 9-й `fb_apply_sql` только в режиме `write`), работая поверх официального стека Firebird Python (`firebird-driver` + `firebird.lib.schema` + `firebird.lib.monitor`).
-- **Auditor (`linter.py` + `PREPARE`/`EXPLAIN PLAN` + `MON$IO_STATS` + `evals/`):** детерминированно проверяет синтаксис, план выполнения, реальную цену по страницам/чтениям и безопасность.
+`firebird-agent-harness` separates concerns into three roles:
+- **Analyst (LLM agent):** inspects only the needed slice of schema and drafts SQL/PSQL.
+- **Actor (`mcp_server.py` + `cli.py` + `db.py`):** exposes exactly **8 compact read/dev tools** (plus a 9th `fb_apply_sql` only in `write` mode), built directly on the official Firebird Python stack (`firebird-driver` + `firebird.lib.schema` + `firebird.lib.monitor`).
+- **Auditor (`linter.py` + `PREPARE`/`EXPLAIN PLAN` + `MON$IO_STATS` + `evals/`):** deterministically validates syntax, execution plans, real page/record I/O cost, and safety guardrails.
 
-## Карта компонентов
+## Component Map
 
 ```text
 src/fb_harness/
-├── config.py        # HarnessSettings, режимы restricted/dev/write, FB_CLIENT_LIBRARY
+├── config.py        # HarnessSettings, restricted/dev/write modes, FB_CLIENT_LIBRARY
 ├── db.py            # READ ONLY TPB, SET STATEMENT TIMEOUT, PREPARE/EXPLAIN, MON$IO_STATS, Monitor
-├── metadata.py      # Интроспекция поверх firebird.lib.schema (в т.ч. partial/expression indexes) + RDB$DEPENDENCIES
-├── guardrails.py    # Токенизация sqlparse, read-only/write проверки, confirm_token, маскирование, audit.jsonl
-├── linter.py        # Статический линтер Firebird 5.0 / PSQL (FB001–FB010)
-├── mcp_server.py    # MCPServer (mcp 2.x): 8+1 fb_* тулов, stdio и streamable-http (/mcp + /health)
-├── installer.py     # Неразрушающий init/uninstall (project/user scope, minimal/guided profile, tomlkit)
-└── cli.py           # Полное CLI-зеркало всех 9 тулов с --json + init, uninstall, mcp, seed, eval, report
+├── metadata.py      # Introspection over firebird.lib.schema (incl. partial/expression indexes) + RDB$DEPENDENCIES
+├── guardrails.py    # sqlparse tokenization, read-only/write checks, confirm_token, PII masking, audit.jsonl
+├── linter.py        # Static Firebird 5.0 / PSQL linter (FB001–FB010)
+├── mcp_server.py    # MCPServer (mcp 2.x): 8+1 fb_* tools, stdio and streamable-http (/mcp + /health)
+├── installer.py     # Non-destructive init/uninstall (project/user scope, minimal/guided profile, tomlkit)
+└── cli.py           # Full CLI mirror of all 9 tools with --json + init, uninstall, mcp, seed, eval, report
 ```
 
-## 8+1 инструментов (единое ядро MCP и CLI `--json`)
+## 8+1 Tools (Shared Core for MCP & `--json` CLI)
 
-| # | MCP-инструмент | CLI-зеркало | Назначение |
+| # | MCP Tool | CLI Mirror | Purpose |
 |---|---|---|---|
-| 1 | `fb_get_db_info` | `fb-harness info --json` | Версия Firebird, ODS, диалект, кодировка, page size, счётчики объектов |
-| 2 | `fb_search_objects` | `fb-harness search <q> --json` | Поиск объектов по имени (приоритет) и `RDB$DESCRIPTION` |
-| 3 | `fb_get_table_schema` | `fb-harness schema <table> --json` | Колонки, домены, PK, FK, индексы (`RDB$STATISTICS`, `expression_source`, `condition_source`), триггеры |
-| 4 | `fb_get_object_source` | `fb-harness source <obj> --json` | Исходник и сигнатура процедуры, триггера, view или пакета (`header` + `body`) |
-| 5 | `fb_get_dependencies` | `fb-harness deps <obj> --json` | Двунаправленный граф `RDB$DEPENDENCIES` (`depends_on` / `depended_by`) |
-| 6 | `fb_validate_and_explain` | `fb-harness check <sql> --json` | Линтер + `PREPARE` (или откат DDL в `dev`) + `PLAN` / `EXPLAINED PLAN` + предупреждения о `NATURAL` |
-| 7 | `fb_sample_query` | `fb-harness sample "<sql>" --json` | Безопасный read-only `SELECT` (до 50 строк), маскирование PII + дельта `MON$IO_STATS` / `MON$RECORD_STATS` |
-| 8 | `fb_get_health_snapshot` | `fb-harness health --json` | Срез `MON$`: OIT/OAT gap, активные подключения, топ-5 транзакций и запросов |
-| 9 | `fb_apply_sql` *(только `write`)* | `fb-harness apply <sql> [--confirm <tok>]` | Двухфазная запись `dry_run` → `confirm_token` + контроль `FB_MAX_AFFECTED_ROWS` + `audit.jsonl` |
+| 1 | `fb_get_db_info` | `fb-harness info --json` | Firebird version, ODS, dialect, charset, page size, object counts |
+| 2 | `fb_search_objects` | `fb-harness search <q> --json` | Search objects by name (prioritized) and `RDB$DESCRIPTION` |
+| 3 | `fb_get_table_schema` | `fb-harness schema <table> --json` | Columns, domains, PK, FK, indexes (`RDB$STATISTICS`, `expression_source`, `condition_source`), triggers |
+| 4 | `fb_get_object_source` | `fb-harness source <obj> --json` | Source and signature of a procedure, trigger, view, or package (`header` + `body`) |
+| 5 | `fb_get_dependencies` | `fb-harness deps <obj> --json` | Bidirectional `RDB$DEPENDENCIES` graph (`depends_on` / `depended_by`) |
+| 6 | `fb_validate_and_explain` | `fb-harness check <sql> --json` | Linter + `PREPARE` (or rolled-back DDL in `dev`) + `PLAN` / `EXPLAINED PLAN` + `NATURAL` warnings |
+| 7 | `fb_sample_query` | `fb-harness sample "<sql>" --json` | Safe read-only `SELECT` (up to 50 rows), PII masking + `MON$IO_STATS` / `MON$RECORD_STATS` deltas |
+| 8 | `fb_get_health_snapshot` | `fb-harness health --json` | `MON$` snapshot: OIT/OAT gap, active sessions, top-5 transactions and statements |
+| 9 | `fb_apply_sql` *(`write` only)* | `fb-harness apply <sql> [--confirm <tok>]` | Two-phase `dry_run` -> `confirm_token` write + `FB_MAX_AFFECTED_ROWS` guard + `audit.jsonl` |
 
-## Почему `firebird-driver` + `firebird-lib` (Reuse-First)
-- Вместо ручного парсинга `RDB$FIELD_TYPE` / `RDB$FIELD_SCALE` используется `firebird.lib.schema.Schema`.
-- Вместо сырых скриптов мониторинга используется `firebird.lib.monitor.Monitor` (с автоматическим fallback на явные колонки `MON$` при работе со старым системным `libfbclient`).
-- Для токенизации SQL в `guardrails.py` и `linter.py` используется `sqlparse`, а для безопасного редактирования `config.toml` без потери комментариев — `tomlkit`.
+## Why `firebird-driver` + `firebird-lib` (Reuse-First)
+- Uses `firebird.lib.schema.Schema` instead of hand-parsing `RDB$FIELD_TYPE` / `RDB$FIELD_SCALE`.
+- Uses `firebird.lib.monitor.Monitor` (with an automatic fallback to explicit `MON$` columns when running against an older system `libfbclient`).
+- Uses `sqlparse` for SQL tokenization in `guardrails.py` and `linter.py`, and `tomlkit` for comment-preserving `config.toml` edits.
