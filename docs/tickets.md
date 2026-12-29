@@ -59,7 +59,7 @@
 |---|---|---|---|---|
 | `T5.1` | 16 эталонных YAML-задач в `evals/tasks/` по всем 5 категориям и 100% валидация всех `reference_sql` на Firebird 5.0.4 | `DONE` | `evals/tasks/01_*.yaml`..`16_*.yaml`, `tests/test_evals.py` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md) |
 | `T5.2` | Раннер `evals/runner.py` на `pydantic-evals` (5 кастомных Evaluator'ов, режимы `baseline`/`skills`/`minimal`/`guided`/`reference`, траектории, классификация ошибок), генератор отчётов `evals/report.py` и CLI-команды `fb-harness eval` / `report` | `DONE` | `evals/runner.py`, `evals/report.py`, `src/fb_harness/cli.py`, `tests/test_evals.py` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md) |
-| `T5.3` | Контрольные LLM-прогоны (`baseline` / `skills` / `minimal` / `guided`): `reference` = 100%, `gpt-6.2-sol` и `gpt-6.3-astra` (`baseline` vs `minimal`) измерены и записаны в `BENCHMARKS.md`; `Qwen/Qwen3.8-27B-FP8` (RedCode) в очереди | `IN_PROGRESS` | `BENCHMARKS.md`, `evals/results/` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md), [Session 08](./sessions/2026-12-29-session-08-sol-benchmark.md), [Session 09](./sessions/2026-12-29-session-09-astra-benchmark.md) |
+| `T5.3` | Контрольные LLM-прогоны (`baseline` vs `minimal` / `guided`): `reference` = 100%, `gpt-6.2-sol`, `gpt-6.3-astra` и `Qwen/Qwen3.8-27B-FP8` (RedCode) измерены на Firebird 5.0.4 и записаны в `BENCHMARKS.md` | `DONE` | `BENCHMARKS.md`, `evals/results/` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md), [Session 08](./sessions/2026-12-29-session-08-sol-benchmark.md), [Session 09](./sessions/2026-12-29-session-09-astra-benchmark.md), [Session 10](./sessions/2026-12-29-session-10-redcode-qwen-benchmark.md) |
 
 ---
 
