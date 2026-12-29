@@ -61,13 +61,13 @@ def test_cli_check_from_stdin_and_file(tmp_path: Path) -> None:
 
 
 def test_cli_short_init_ergonomics() -> None:
-    r_red = runner.invoke(app, ["init", "redcode", "-n", "--json"])
-    assert r_red.exit_code == 0
-    d_red = json.loads(r_red.stdout)
-    assert d_red["target"] == "redcode"
-    assert d_red["profile"] == "guided"
-    assert d_red["scope"] == "project"
-    assert d_red["dry_run"] is True
+    r_all = runner.invoke(app, ["init", "all", "-n", "--json"])
+    assert r_all.exit_code == 0
+    d_all = json.loads(r_all.stdout)
+    assert d_all["target"] == "all"
+    assert d_all["profile"] == "guided"
+    assert d_all["scope"] == "project"
+    assert d_all["dry_run"] is True
 
     r_claude = runner.invoke(app, ["init", "claude", "-g", "-n", "--json"])
     assert r_claude.exit_code == 0

@@ -2,14 +2,14 @@
 
 - **Date:** 2026-12-29
 - **Branch:** `main`
-- **Goal:** Record target RedCode model (`Qwen/Qwen3.8-27B-FP8`), implement the full Stage 2 core, and verify against live Firebird 5.0.4.
+- **Goal:** Record target open-weight model (`Qwen/Qwen3.8-27B-FP8`), implement the full Stage 2 core, and verify against live Firebird 5.0.4.
 - **Tickets Closed:** `T2.1`, `T2.2`, `T2.3`, `T2.4`, `T2.5`, `T2.6` (`DONE`).
 
 ---
 
 ## Completed Work
 
-1. **Evaluation notes:** created `docs/eval-notes.md` recording `Qwen/Qwen3.8-27B-FP8` (RedCode) and its `guided` profile alignment.
+1. **Evaluation notes:** created `docs/eval-notes.md` recording open-weight `Qwen/Qwen3.8-27B-FP8` and its `guided` profile alignment.
 2. **Native Firebird 5.0.4 client in `Dockerfile.dev`:** copied `libfbclient.so.5.0.4` directly from `firebirdsql/firebird:5` (+ `libtommath1`) so `firebird.lib.monitor.Monitor(con)` natively handles Firebird 5 `TIMESTAMP WITH TIME ZONE` (with a fallback SQL query retained in `db.py`).
 3. **Core modules implemented:**
    - `src/fb_harness/guardrails.py` (`T2.3`): `sqlparse`-based `validate_readonly_select()`, `is_dev_rollback_ddl()`, `validate_write_sql()`, `ConfirmationStore` (`.fb-harness-pending.json`, SHA-256 token, 5-min TTL), `mask_rows()`, and `append_audit_log()` (`audit.jsonl`).

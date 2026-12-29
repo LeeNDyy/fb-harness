@@ -10,19 +10,19 @@ LLMs are heavily biased toward PostgreSQL and MySQL — on Firebird they halluci
 uv tool install firebird-agent-harness
 ```
 
-Connect `fb-harness` to your agent with a single non-destructive command (smart defaults pick `guided` for RedCode and `minimal` for frontier agents; existing user configs and skills are never overwritten):
+Connect `fb-harness` to your agent with a single non-destructive command (smart defaults pick `minimal` for frontier agents and `guided` for `all` / open-weight setups; existing user configs and skills are never overwritten):
 
 ```bash
-fb-harness init redcode           # project scope (guided) -> then `redcode reload`
 fb-harness init claude            # project scope (minimal)
 fb-harness init codex -g          # user/global scope (--scope user)
 fb-harness init grok              # project scope (minimal)
+fb-harness init all               # all agents (guided)
 ```
 
 Handy short flags:
 - `-n` (`--dry-run`) — preview every planned change without writing to disk;
-- `-p minimal|guided` — switch profile anytime (`fb-harness init redcode -p minimal`);
-- `fb-harness uninstall redcode` — cleanly remove only `fb-harness`-managed entries.
+- `-p minimal|guided` — switch profile anytime (`fb-harness init codex -p guided`);
+- `fb-harness uninstall codex` — cleanly remove only `fb-harness`-managed entries.
 
 Validate any SQL/PSQL file or query via static linter + live Firebird `PREPARE`:
 ```bash
@@ -41,10 +41,10 @@ See full tables, charts, and metric breakdowns in **[BENCHMARKS.md](BENCHMARKS.m
 - **[Local Docker Stand & Quick Verification](docs/guide/local-dev-stand.md)** — spin up Firebird 5.0, seed the 142k-row mini-ERP database, and run tests.
 - **[Architecture & 8+1 Tools](docs/guide/architecture.md)** — AAA principles, Token Budget, module map, and `--json` CLI mirror.
 - **[Security & Access Modes](docs/guide/security-and-modes.md)** — `restricted` / `dev` / `write`, two-phase `dry_run` writes, PII masking, and `audit.jsonl`.
-- **[Installation & Agent Profiles](docs/guide/installation-and-agents.md)** — non-destructive `init`/`uninstall` for RedCode, Claude, Codex, and Grok.
+- **[Installation & Agent Profiles](docs/guide/installation-and-agents.md)** — non-destructive `init`/`uninstall` for Claude, Codex, and Grok.
 - **[Agent Skills & Static Linter](docs/guide/skills-and-linter.md)** — 5 Firebird 5.0 `SKILL.md` modules and lint rules `FB001`–`FB010`.
 - **[Eval Stand & Benchmark Suite](docs/guide/evals-and-stand.md)** and **[BENCHMARKS.md](BENCHMARKS.md)** — 16 tasks, `pydantic-evals`, metrics, and charts.
-- **[Integrations: RedCode](integrations/redcode/README.md)** · **[Hooks / CI](integrations/hooks/README.md)** · **[Firebird 5.0 Official Reference](docs/firebird-5-official-reference.md)** · **[Spec & Dev Log (`docs/`)](docs/README.md)**.
+- **[Hooks & CI Integration](integrations/hooks/README.md)** · **[Firebird 5.0 Official Reference](docs/firebird-5-official-reference.md)** · **[Spec & Dev Log (`docs/`)](docs/README.md)**.
 
 ## License
 MIT

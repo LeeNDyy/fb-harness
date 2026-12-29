@@ -24,28 +24,27 @@ docker-compose --profile dev run --rm dev uv run fb-harness smoke
 
 A single heavy harness is suboptimal across different model tiers:
 - **`--profile minimal`** (~80 tokens in `AGENTS.md`): built for frontier models (`gpt-6.2-sol`, `gpt-6.3-astra`, Claude). Provides live schema, `PREPARE`/`EXPLAIN`, `sample_query`, and guardrails without verbose micromanagement.
-- **`--profile guided`** (~250 tokens in `AGENTS.md` + full `skills/firebird-*` pack): built for open-weight and local models (such as `Qwen/Qwen3.8-27B-FP8` in RedCode), where an explicit workflow and dialect cheat sheets deliver a 2.5x jump in accuracy.
+- **`--profile guided`** (~250 tokens in `AGENTS.md` + full `skills/firebird-*` pack): built for open-weight and local models (such as `Qwen/Qwen3.8-27B-FP8`), where an explicit workflow and dialect cheat sheets deliver a 2.5x jump in accuracy.
 
 ## 3. Non-Destructive Installer (`fb-harness init` / `uninstall`)
 
 ```bash
 # Dry-run preview without modifying disk
-fb-harness init redcode -n
+fb-harness init codex -n
 
-# Install into the current project (smart defaults: guided for redcode/all, minimal for claude/codex/grok)
-fb-harness init redcode|claude|codex|grok|all [-g] [-p minimal|guided]
+# Install into the current project (smart defaults: guided for all, minimal for claude/codex/grok)
+fb-harness init claude|codex|grok|all [-g] [-p minimal|guided]
 
 # Cleanly remove only fb-harness artifacts
-fb-harness uninstall redcode [-g]
+fb-harness uninstall codex [-g]
 ```
 
 ### Hard Safety Guarantees (verified by `tests/test_installer.py`)
 1. **Managed skill isolation:** only `fb-harness`-managed skills (allowlist + `.fb-harness-managed` marker) are ever created, updated, or removed. Other user/team skills (such as `firebird-team`, `codex-review`, `reuse-first`) are never touched. User-edited managed skills are never overwritten without `--force`.
 2. **Marker-bounded `AGENTS.md` / `CLAUDE.md` edits:** only the block between `<!-- fb-harness:start profile=... -->` and `<!-- fb-harness:end -->` is updated. Repeated runs are idempotent, switching `-p` replaces only that block, and all surrounding user prose and whitespace remain untouched.
 3. **Surgical MCP config merge + backup:**
-   - JSON (`.mcp.json`, `~/.claude.json`, `redcode.json`) and TOML (`.codex/config.toml`, `~/.codex/config.toml`, `.grok/config.toml`, `~/.grok/config.toml` via `tomlkit` preserving comments) modify **only the `firebird-harness` key**.
+   - JSON (`.mcp.json`, `~/.claude.json`) and TOML (`.codex/config.toml`, `~/.codex/config.toml`, `.grok/config.toml`, `~/.grok/config.toml` via `tomlkit` preserving comments) modify **only the `firebird-harness` key**.
    - A `<file>.fb-harness.bak` backup is created before modifying any existing config file.
 
 ## 4. Tool-Specific Guides
-- **RedCode (RED SOFT):** [`integrations/redcode/README.md`](../../integrations/redcode/README.md) (`stdio`, Docker HTTP `/mcp` + `/health`, `fb-*` commands, `redcode reload`, `rdb-mcp-server` env compatibility).
 - **Claude / `pre-commit` / CI hooks:** [`integrations/hooks/README.md`](../../integrations/hooks/README.md).

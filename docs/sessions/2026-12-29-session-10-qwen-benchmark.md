@@ -1,10 +1,10 @@
-# Session 10 — Live Benchmark RedCode (`redsoft/Qwen/Qwen3.8-27B-FP8`, `baseline` vs `guided`)
+# Session 10 — Live Benchmark `Qwen/Qwen3.8-27B-FP8` (`baseline` vs `guided`)
 
 - **Date:** 2026-12-29
 - **Branch:** `main`
 - **Ticket:** `T5.3` (`DONE` — all 6 stages and all tickets complete)
 - **Stand:** Firebird 5.0.4 (ODS 13.1, mini-ERP DB 142,841 rows) + `firebird-harness` MCP (`streamable-http`, `dev` mode).
-- **Model & Client:** RedCode CLI (`redcode run --standalone --archived --auto --format json -m redsoft/Qwen/Qwen3.8-27B-FP8`), 3 concurrent workers (`baseline` 7m46s, `guided` 29m37s; 32/32 `rc=0`, 0 timeouts).
+- **Model:** `Qwen/Qwen3.8-27B-FP8` (open-weight, 3 concurrent workers; `baseline` 7m46s, `guided` 29m37s; 32/32 `rc=0`, 0 timeouts).
 
 ## Summary Results
 
@@ -24,7 +24,7 @@
 - **`guided` (1 mismatch):** only `08_analytics_recursive_category_revenue` — valid `WITH RECURSIVE` and index plan (`IO Eff = 1.0`), but `DOC_ORDERS` predicates were placed in a `LEFT JOIN` instead of an `INNER JOIN`. All other 15/16 tasks (including `03`, all PSQL procedures/packages, and `RDB$` impact analysis) passed 100%.
 
 ## Key Takeaway
-Open-weight 27B **`Qwen/Qwen3.8-27B-FP8` in RedCode with `guided` harness (`93.8%` Exact, `100%` PREPARE, `IO Eff 1.125`)** beat unassisted frontier models (`gpt-6.2-sol`: `50.0%`, `gpt-6.3-astra`: `62.5%`) by **+31.3 to +43.8 pp** and matched their harnessed accuracy.
+Open-weight 27B **`Qwen/Qwen3.8-27B-FP8` with `guided` harness (`93.8%` Exact, `100%` PREPARE, `IO Eff 1.125`)** beat unassisted frontier models (`gpt-6.2-sol`: `50.0%`, `gpt-6.3-astra`: `62.5%`) by **+31.3 to +43.8 pp** and matched their harnessed accuracy.
 
 ## Artifacts
 - [`BENCHMARKS.md`](../../BENCHMARKS.md) & [`docs/assets/benchmarks/*.svg`](../assets/benchmarks/)

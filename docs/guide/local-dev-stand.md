@@ -10,18 +10,14 @@ Services exposed locally:
 - Firebird 5.0: `127.0.0.1:3050`
 - MCP server (`streamable-http`): `http://127.0.0.1:3003/mcp` and `http://127.0.0.1:3003/health`
 
-## 2. Seed the Mini-ERP Database (once) and Connect Codex / RedCode
+## 2. Seed the Mini-ERP Database (once) and Connect Codex / MCP Client
 ```bash
 docker-compose --profile dev run --rm dev uv run fb-harness seed
 
 # Connect Codex CLI:
 codex mcp add firebird-harness --url http://127.0.0.1:3003/mcp
-
-# Or connect RedCode:
-redcode mcp add firebird-harness --url http://127.0.0.1:3003/mcp
-redcode reload
 ```
-Then open a terminal in the project folder, start `codex` (or `redcode`), and ask: *"Let's work with the database — what can you inspect?"*.
+Then open a terminal in the project folder, start `codex` (or any MCP-capable agent), and ask: *"Let's work with the database — what can you inspect?"*.
 
 ## 3. Run Unit/Integration Tests, Linter, and Oracle Benchmark
 ```bash
@@ -30,7 +26,7 @@ docker-compose --profile dev run --rm dev uv run ruff check
 docker-compose --profile dev run --rm dev uv run fb-harness eval --mode reference --no-save
 ```
 
-## 4. Run the HTTP MCP Server Directly (Docker / RedCode)
+## 4. Run the HTTP MCP Server Directly (Docker / Remote Clients)
 ```bash
 fb-harness mcp --transport http --host 127.0.0.1 --port 3003 --access-mode restricted
 ```

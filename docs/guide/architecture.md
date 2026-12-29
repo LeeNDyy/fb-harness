@@ -8,7 +8,7 @@ Most LLMs are trained heavily on PostgreSQL and MySQL, so when working with Fire
 3. **PSQL mistakes** (missing `SUSPEND`, wrong procedure parameter types, deprecated `WHEN SQLCODE`).
 4. **Performance regressions** (`NATURAL` full-table scans on large fact tables).
 
-A raw MCP server exposing 30–120 tools is not enough: on local and open-weight models (such as `Qwen/Qwen3.8-27B-FP8` in RedCode), a bloated tool list causes *context rot* and degraded tool selection.
+A raw MCP server exposing 30–120 tools is not enough: on local and open-weight models (such as `Qwen/Qwen3.8-27B-FP8`), a bloated tool list causes *context rot* and degraded tool selection.
 
 ## AAA Principle (Analyst -> Actor -> Auditor) & Token Budget
 

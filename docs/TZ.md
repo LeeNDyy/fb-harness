@@ -18,7 +18,7 @@ Modern LLMs know PostgreSQL and MySQL well, but struggle on Firebird:
 
 **Solution (`firebird-agent-harness`)** — an agent-agnostic harness built from 4 layers:
 1. **MCP server + CLI mirror** ("eyes and safe compiler"): strictly read-only by default (`restricted`), exposing targeted metadata (`firebird.lib.schema`), procedure/trigger sources, dependencies, live `PREPARE` + `EXPLAIN PLAN`, real I/O cost (`MON$IO_STATS`), and opt-in two-phase writes (`write`).
-2. **Agent Skills pack (`skills/firebird-*`) + `AGENTS.md`** ("dialect knowledge"): concise `SKILL.md` guides for Firebird 5.0 / PSQL and two deployment profiles (`minimal` for frontier models, `guided` for open-weight / `redcode`).
+2. **Agent Skills pack (`skills/firebird-*`) + `AGENTS.md`** ("dialect knowledge"): concise `SKILL.md` guides for Firebird 5.0 / PSQL and two deployment profiles (`minimal` for frontier models, `guided` for open-weight models).
 3. **Static linter, hooks & non-destructive installer (`fb-harness check` / `init` / `uninstall`)** ("seatbelts"): deterministic SQL/PSQL checks for hooks/CI and safe installation without touching unrelated user skills or configs.
 4. **Eval Harness (`evals/`)** ("proving ground"): Docker Firebird 5.0 stand with a realistic mini-ERP database, 16 benchmark tasks, and a `pydantic-evals` runner comparing models across `baseline` / `skills` / `minimal` / `guided`.
 
@@ -104,7 +104,6 @@ firebird-agent-harness/
 │   ├── firebird-performance/SKILL.md
 │   └── firebird-domain-glossary-template/SKILL.md
 ├── integrations/
-│   ├── redcode/README.md
 │   └── hooks/README.md
 ├── evals/
 │   ├── schema.sql
@@ -167,8 +166,8 @@ Exposes **8 read/dev tools** (`fb_*`) plus a **9th write tool `fb_apply_sql`** (
 - 17-table mini-ERP database (142,841 rows, `random.seed(42)`, `SET STATISTICS`), 16 YAML tasks across 5 categories (`dialect`, `analytics`, `optimization`, `psql`, `impact`), `pydantic-evals` runner with 5 custom evaluators (`PREPARE`, `Exact Result`, `No NATURAL`, `Lint Clean`, `IO Efficiency`), trajectory logs, and `report.py`.
 
 ### 4.6. Harness Profiles (`minimal` vs `guided`) & Non-Destructive Installer (`installer.py`)
-- Two profiles: `minimal` (~80 tokens, for frontier models) and `guided` (~250 tokens + full skills, for open-weight models like `Qwen/Qwen3.8-27B-FP8` in RedCode).
-- Supports targets `redcode`, `claude`, `codex`, `grok`, `all` across `--scope project|user`, with `--dry-run`, `.fb-harness-managed` skill isolation, HTML marker-bounded `AGENTS.md` / `CLAUDE.md` edits, `tomlkit` merges, and `.fb-harness.bak` backups.
+- Two profiles: `minimal` (~80 tokens, for frontier models) and `guided` (~250 tokens + full skills, for open-weight models like `Qwen/Qwen3.8-27B-FP8`).
+- Supports targets `claude`, `codex`, `grok`, `all` across `--scope project|user`, with `--dry-run`, `.fb-harness-managed` skill isolation, HTML marker-bounded `AGENTS.md` / `CLAUDE.md` edits, `tomlkit` merges, and `.fb-harness.bak` backups.
 
 ---
 
@@ -190,7 +189,7 @@ Exposes **8 read/dev tools** (`fb_*`) plus a **9th write tool `fb_apply_sql`** (
 3. `fb-harness check` catches dialect errors, prints `EXPLAIN PLAN`, and returns exit code `0`/`1`.
 4. All 16 `reference_sql` tasks achieve 100% across all evaluators.
 5. `pytest` and `ruff check` pass with zero errors.
-6. Live compatibility verified with both MCP/Codex and RedCode (`Qwen/Qwen3.8-27B-FP8`).
+6. Live compatibility verified across both frontier MCP agents (Codex) and open-weight models (`Qwen/Qwen3.8-27B-FP8`).
 7. `init`/`uninstall` are idempotent, non-destructive, and covered by `tests/test_installer.py`.
 
 ---

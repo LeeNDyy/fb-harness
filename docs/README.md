@@ -7,7 +7,7 @@ Central knowledge base, specification, architecture guides, and development log 
 ### Specification & References
 - [`TZ.md`](./TZ.md) — full technical specification for `firebird-agent-harness` (Firebird Conf 2027).
 - [`firebird-5-official-reference.md`](./firebird-5-official-reference.md) — verified summary of Firebird 5.0 Language Reference, Release Notes, and Red Database 5 compatibility notes.
-- [`eval-notes.md`](./eval-notes.md) — benchmark environment and target model notes (including `Qwen/Qwen3.8-27B-FP8` in RedCode).
+- [`eval-notes.md`](./eval-notes.md) — benchmark environment and target model notes (including open-weight `Qwen/Qwen3.8-27B-FP8`).
 
 ### User & Developer Guides (`guide/`)
 - [`guide/local-dev-stand.md`](./guide/local-dev-stand.md) — local Firebird 5.0 Docker stand, mini-ERP database seeding, and running the test suite.

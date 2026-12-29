@@ -84,7 +84,7 @@ def test_installer_deploys_all_real_skills(tmp_path: Path) -> None:
     home.mkdir()
 
     report = install_harness(
-        target=InstallTarget.REDCODE,
+        target=InstallTarget.CODEX,
         scope=InstallScope.PROJECT,
         profile=HarnessProfile.GUIDED,
         project_root=proj,
@@ -92,7 +92,7 @@ def test_installer_deploys_all_real_skills(tmp_path: Path) -> None:
     )
     assert report.ok is True
     for skill_name in EXPECTED_SKILLS:
-        assert (proj / ".redcode" / "skills" / skill_name / "SKILL.md").is_file()
+        assert (proj / ".agents" / "skills" / skill_name / "SKILL.md").is_file()
 
 
 @pytest.mark.integration

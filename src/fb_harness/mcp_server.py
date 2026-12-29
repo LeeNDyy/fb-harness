@@ -1,7 +1,7 @@
 """MCP server exposing 8 compact read/dev Firebird tools (+ 9th `fb_apply_sql` in write mode).
 
 Built on official Python `mcp` SDK (`MCPServer` in mcp 2.x; compatible with `stdio`
-and `streamable-http` at `/mcp` + `/health` for RedCode and Docker deployments).
+and `streamable-http` at `/mcp` + `/health` for remote and Docker deployments).
 """
 
 from __future__ import annotations

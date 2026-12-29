@@ -6,7 +6,7 @@ description: Template for a team-specific Firebird database domain glossary. Cop
 # Firebird Domain Glossary (Template)
 
 > Copy this template into your project's `.agents/skills/firebird-domain-glossary/SKILL.md`
-> (or `.redcode/skills/firebird-domain-glossary/SKILL.md`) and replace placeholders with your
+> (or `.claude/skills/firebird-domain-glossary/SKILL.md`) and replace placeholders with your
 > database's real business rules. Keep under ~150 lines to protect the Token Budget.
 
 ## 1. Naming Conventions & Table Clusters

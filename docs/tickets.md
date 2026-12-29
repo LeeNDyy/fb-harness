@@ -41,7 +41,7 @@ Requirements source: [`./TZ.md`](./TZ.md) (`main` branch).
 |---|---|---|---|---|
 | `T3.1` | `installer.py` (non-destructive `init`/`uninstall`, `--scope project|user`, `--profile minimal|guided`, `tomlkit`, `.bak`, `AGENTS.md` markers, managed skill guards) | `DONE` | `src/fb_harness/installer.py`, `tests/test_installer.py` | [Session 03](./sessions/2026-12-29-session-03-stage-3-cli-installer.md) |
 | `T3.2` | Full CLI mirror of all 9 tools in `cli.py` (`--json`, `check`, `apply`, `mcp`, `init`, `uninstall`) + `condition_source` for Firebird 5.0 partial indexes | `DONE` | `src/fb_harness/cli.py`, `src/fb_harness/metadata.py`, `tests/test_cli.py` | [Session 03](./sessions/2026-12-29-session-03-stage-3-cli-installer.md) |
-| `T3.3` | `AGENTS.md`, `integrations/redcode/README.md`, `integrations/hooks/README.md` | `DONE` | `AGENTS.md`, `integrations/redcode/README.md`, `integrations/hooks/README.md` | [Session 03](./sessions/2026-12-29-session-03-stage-3-cli-installer.md) |
+| `T3.3` | `AGENTS.md` and `integrations/hooks/README.md` | `DONE` | `AGENTS.md`, `integrations/hooks/README.md` | [Session 03](./sessions/2026-12-29-session-03-stage-3-cli-installer.md) |
 
 ---
 
@@ -59,7 +59,7 @@ Requirements source: [`./TZ.md`](./TZ.md) (`main` branch).
 |---|---|---|---|---|
 | `T5.1` | 16 benchmark YAML tasks in `evals/tasks/` across all 5 categories with 100% live Firebird 5.0.4 validation of all `reference_sql` | `DONE` | `evals/tasks/01_*.yaml`..`16_*.yaml`, `tests/test_evals.py` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md) |
 | `T5.2` | `evals/runner.py` on `pydantic-evals` (5 custom Evaluators, `baseline`/`skills`/`minimal`/`guided`/`reference` modes, trajectories, failure taxonomy), `evals/report.py`, and CLI `eval`/`report` | `DONE` | `evals/runner.py`, `evals/report.py`, `src/fb_harness/cli.py`, `tests/test_evals.py` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md) |
-| `T5.3` | Live LLM benchmark runs (`baseline` vs `minimal` / `guided`): `reference` = 100%, `gpt-6.2-sol`, `gpt-6.3-astra`, and `Qwen/Qwen3.8-27B-FP8` (RedCode) measured on Firebird 5.0.4 and published in `BENCHMARKS.md` | `DONE` | `BENCHMARKS.md`, `docs/assets/benchmarks/*.svg`, `evals/results/` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md), [Session 08](./sessions/2026-12-29-session-08-sol-benchmark.md), [Session 09](./sessions/2026-12-29-session-09-astra-benchmark.md), [Session 10](./sessions/2026-12-29-session-10-redcode-qwen-benchmark.md) |
+| `T5.3` | Live LLM benchmark runs (`baseline` vs `minimal` / `guided`): `reference` = 100%, `gpt-6.2-sol`, `gpt-6.3-astra`, and `Qwen/Qwen3.8-27B-FP8` measured on Firebird 5.0.4 and published in `BENCHMARKS.md` | `DONE` | `BENCHMARKS.md`, `docs/assets/benchmarks/*.svg`, `evals/results/` | [Session 05](./sessions/2026-12-29-session-05-stage-5-evals.md), [Session 08](./sessions/2026-12-29-session-08-sol-benchmark.md), [Session 09](./sessions/2026-12-29-session-09-astra-benchmark.md), [Session 10](./sessions/2026-12-29-session-10-qwen-benchmark.md) |
 
 ---
 

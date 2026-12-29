@@ -1,7 +1,7 @@
 """Full CLI mirror for firebird-agent-harness (`fb-harness`).
 
 Every MCP tool has a 1-to-1 CLI command supporting `--json`, allowing any CLI agent
-(including RedCode, Codex, Claude Code, and CI hooks) to operate with or without MCP.
+(including Codex, Claude Code, Grok, and CI hooks) to operate with or without MCP.
 """
 
 from __future__ import annotations
@@ -130,7 +130,7 @@ def init(
     target_arg: Annotated[
         InstallTarget | None,
         typer.Argument(
-            help="Agent target: redcode, claude, codex, grok, or all (default: all).",
+            help="Agent target: claude, codex, grok, or all (default: all).",
         ),
     ] = None,
     target: Annotated[
@@ -204,7 +204,7 @@ def uninstall(
     target_arg: Annotated[
         InstallTarget | None,
         typer.Argument(
-            help="Agent target: redcode, claude, codex, grok, or all (default: all).",
+            help="Agent target: claude, codex, grok, or all (default: all).",
         ),
     ] = None,
     target: Annotated[

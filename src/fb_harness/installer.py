@@ -43,35 +43,6 @@ MANAGED_SKILL_NAMES: frozenset[str] = frozenset(
 )
 MCP_SERVER_KEY = "firebird-harness"
 
-MANAGED_REDCODE_COMMANDS: dict[str, str] = {
-    "fb-check.md": (
-        "---\n"
-        "description: Validate Firebird SQL/PSQL via static linter and PREPARE/EXPLAIN PLAN\n"
-        "---\n"
-        "Validate the SQL/PSQL statement or file `$ARGUMENTS` against Firebird 5.0.\n"
-        "Run `fb-harness check $ARGUMENTS --json` (or `fb_validate_and_explain` via MCP) "
-        "and fix any dialect errors or unintended `NATURAL` table scans.\n"
-    ),
-    "fb-health.md": (
-        "---\n"
-        "description: Show Firebird MON$ health snapshot (OIT/OAT gap, active sessions)\n"
-        "---\n"
-        "Analyze the current Firebird database health snapshot below and highlight any "
-        "OIT/OAT garbage-collection lag or long-running transactions:\n\n"
-        "```json\n"
-        "!`fb-harness health --json`\n"
-        "```\n"
-    ),
-    "fb-explain.md": (
-        "---\n"
-        "description: Inspect Firebird EXPLAIN PLAN and suggest index/query optimizations\n"
-        "---\n"
-        "Inspect the execution plan for `$ARGUMENTS` using `fb_validate_and_explain` "
-        "(or `fb-harness check`) and `fb_get_table_schema` (check `RDB$STATISTICS` and "
-        "composite/expression/partial indexes). Propose an index-friendly rewrite.\n"
-    ),
-}
-
 ENV_EXAMPLE_TEMPLATE = (
     "# Firebird connection (compatible with rdb-mcp-server / Red Database)\n"
     "FIREBIRD_HOST=127.0.0.1\n"
@@ -89,7 +60,6 @@ class InstallTarget(StrEnum):
     CODEX = "codex"
     CLAUDE = "claude"
     GROK = "grok"
-    REDCODE = "redcode"
     ALL = "all"
 
 
@@ -104,8 +74,8 @@ class HarnessProfile(StrEnum):
 
 
 def default_profile_for_target(target: InstallTarget) -> HarnessProfile:
-    """Choose smart default profile: `guided` for RedCode/all, `minimal` for frontier IDEs."""
-    if target in (InstallTarget.REDCODE, InstallTarget.ALL):
+    """Choose smart default profile: `guided` for `all`, `minimal` for frontier agents."""
+    if target is InstallTarget.ALL:
         return HarnessProfile.GUIDED
     return HarnessProfile.MINIMAL
 
@@ -663,89 +633,12 @@ def _remove_toml_mcp_config(
         cfg_path.write_text(tomlkit.dumps(doc), encoding="utf-8")
 
 
-def _sync_redcode_commands(
-    commands_dir: Path,
-    report: InstallReport,
-    *,
-    dry_run: bool,
-    force: bool,
-) -> None:
-    """Install managed `fb-*.md` RedCode slash commands without touching other commands."""
-    for filename, content in MANAGED_REDCODE_COMMANDS.items():
-        cmd_path = commands_dir / filename
-        if not cmd_path.exists():
-            report.actions.append(
-                InstallAction(
-                    action="create",
-                    category="command",
-                    path=str(cmd_path),
-                    detail=f"Create RedCode command `{filename}`",
-                )
-            )
-            if not dry_run:
-                commands_dir.mkdir(parents=True, exist_ok=True)
-                cmd_path.write_text(content, encoding="utf-8")
-            continue
-
-        if cmd_path.read_text(encoding="utf-8") == content:
-            report.actions.append(
-                InstallAction(
-                    action="noop",
-                    category="command",
-                    path=str(cmd_path),
-                    detail=f"RedCode command `{filename}` is already up to date",
-                )
-            )
-            continue
-
-        if not force:
-            msg = (
-                f"RedCode command `{cmd_path}` differs from template; "
-                "skipped (pass `--force` to overwrite)."
-            )
-            report.warnings.append(msg)
-            report.actions.append(
-                InstallAction(action="skip", category="command", path=str(cmd_path), detail=msg)
-            )
-            continue
-
-        report.actions.append(
-            InstallAction(
-                action="update",
-                category="command",
-                path=str(cmd_path),
-                detail=f"Overwrite RedCode command `{filename}` (--force)",
-            )
-        )
-        if not dry_run:
-            cmd_path.write_text(content, encoding="utf-8")
-
-
-def _remove_redcode_commands(commands_dir: Path, report: InstallReport, *, dry_run: bool) -> None:
-    if not commands_dir.is_dir():
-        return
-    for filename in MANAGED_REDCODE_COMMANDS:
-        cmd_path = commands_dir / filename
-        if cmd_path.exists():
-            report.actions.append(
-                InstallAction(
-                    action="remove",
-                    category="command",
-                    path=str(cmd_path),
-                    detail=f"Remove managed RedCode command `{filename}`",
-                )
-            )
-            if not dry_run:
-                cmd_path.unlink()
-
-
 def _expand_targets(target: InstallTarget) -> list[InstallTarget]:
     if target is InstallTarget.ALL:
         return [
             InstallTarget.CODEX,
             InstallTarget.CLAUDE,
             InstallTarget.GROK,
-            InstallTarget.REDCODE,
         ]
     return [target]
 
@@ -782,10 +675,6 @@ def install_harness(
     standard_mcp_entry = {
         "command": "fb-harness",
         "args": ["mcp", "--access-mode", "restricted"],
-    }
-    redcode_mcp_entry = {
-        "type": "local",
-        "command": ["fb-harness", "mcp", "--access-mode", "restricted"],
     }
 
     for t in targets:
@@ -861,42 +750,6 @@ def install_harness(
                 _upsert_agents_md(md_path, profile, report, dry_run=dry_run)
             _merge_toml_mcp_config(toml_path, report, dry_run=dry_run)
 
-        elif t is InstallTarget.REDCODE:
-            skills_dir = (
-                proj / ".redcode" / "skills"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "skills"
-            )
-            commands_dir = (
-                proj / ".redcode" / "commands"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "commands"
-            )
-            md_path = (
-                proj / "AGENTS.md"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "AGENTS.md"
-            )
-            mcp_path = (
-                proj / "redcode.json"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "redcode.json"
-            )
-            if skills_dir not in seen_skill_dirs:
-                seen_skill_dirs.add(skills_dir)
-                _sync_skills_dir(src_skills, skills_dir, report, dry_run=dry_run, force=force)
-            _sync_redcode_commands(commands_dir, report, dry_run=dry_run, force=force)
-            if md_path not in seen_md_files:
-                seen_md_files.add(md_path)
-                _upsert_agents_md(md_path, profile, report, dry_run=dry_run)
-            _merge_json_mcp_config(
-                mcp_path, ("mcp", "servers"), redcode_mcp_entry, report, dry_run=dry_run
-            )
-            report.hints.append(
-                "RedCode target updated: run `redcode reload` to activate Firebird skills, "
-                "commands, and the `firebird-harness` MCP server."
-            )
-
     if scope is InstallScope.PROJECT:
         env_example = proj / ".env.fb-harness.example"
         if not env_example.exists():
@@ -947,19 +800,6 @@ def _target_has_mcp_entry(
             return isinstance(doc.get("mcp_servers"), dict) and MCP_SERVER_KEY in doc["mcp_servers"]
         except Exception:
             return False
-    if target is InstallTarget.REDCODE:
-        cfg = (
-            proj / "redcode.json"
-            if scope is InstallScope.PROJECT
-            else home / ".config" / "redcode" / "redcode.json"
-        )
-        if not cfg.is_file():
-            return False
-        try:
-            data = json.loads(cfg.read_text(encoding="utf-8"))
-            return MCP_SERVER_KEY in data.get("mcp", {}).get("servers", {})
-        except Exception:
-            return False
     return False
 
 
@@ -998,7 +838,7 @@ def uninstall_harness(
     )
     other_project_agents_md_active = scope is InstallScope.PROJECT and any(
         _target_has_mcp_entry(other, scope, proj, home)
-        for other in (InstallTarget.CODEX, InstallTarget.GROK, InstallTarget.REDCODE)
+        for other in (InstallTarget.CODEX, InstallTarget.GROK)
         if other not in removing_set
     )
 
@@ -1076,38 +916,5 @@ def uninstall_harness(
                 seen_md_files.add(md_path)
                 _remove_agents_md_block(md_path, report, dry_run=dry_run)
             _remove_toml_mcp_config(toml_path, report, dry_run=dry_run)
-
-        elif t is InstallTarget.REDCODE:
-            skills_dir = (
-                proj / ".redcode" / "skills"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "skills"
-            )
-            commands_dir = (
-                proj / ".redcode" / "commands"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "commands"
-            )
-            md_path = (
-                proj / "AGENTS.md"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "AGENTS.md"
-            )
-            mcp_path = (
-                proj / "redcode.json"
-                if scope is InstallScope.PROJECT
-                else home / ".config" / "redcode" / "redcode.json"
-            )
-            if skills_dir not in seen_skill_dirs:
-                seen_skill_dirs.add(skills_dir)
-                _remove_skills_dir(skills_dir, report, dry_run=dry_run)
-            _remove_redcode_commands(commands_dir, report, dry_run=dry_run)
-            if md_path not in seen_md_files and not (
-                scope is InstallScope.PROJECT and other_project_agents_md_active
-            ):
-                seen_md_files.add(md_path)
-                _remove_agents_md_block(md_path, report, dry_run=dry_run)
-            _remove_json_mcp_config(mcp_path, ("mcp", "servers"), report, dry_run=dry_run)
-            report.hints.append("RedCode target cleaned: run `redcode reload` to refresh.")
 
     return report

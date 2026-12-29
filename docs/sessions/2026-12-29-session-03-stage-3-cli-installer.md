@@ -14,12 +14,11 @@
    - Supports `init` / `uninstall`, `--scope project|user`, `--profile minimal|guided`, `--dry-run`, `--force`.
    - Skill isolation via managed list + `.fb-harness-managed` marker; never touches unrelated user skills.
    - Marker-bounded `AGENTS.md` / `CLAUDE.md` updates; surgical JSON/TOML (`tomlkit`) MCP merges with `.fb-harness.bak` backups.
-   - RedCode slash commands (`fb-check.md`, `fb-health.md`, `fb-explain.md`) and `redcode reload` hint.
    - Covered by `tests/test_installer.py`.
 3. **Full CLI Mirror (`src/fb_harness/cli.py`, `T3.2`):**
    - All 9 MCP operations mirrored with `--json`: `info`, `search`, `schema`, `source`, `deps`, `check`, `sample`, `health`, `apply`, plus `init`, `uninstall`, `mcp`, `seed`, `smoke`, `version`.
    - Covered by `tests/test_cli.py`.
-4. **Integration docs (`T3.3`):** `AGENTS.md`, `integrations/redcode/README.md`, `integrations/hooks/README.md`.
+4. **Integration docs (`T3.3`):** `AGENTS.md`, `integrations/hooks/README.md`.
 
 ## Verification
 - `uv run pytest`: **37 passed in 2.03s**

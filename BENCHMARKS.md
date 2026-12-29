@@ -12,8 +12,8 @@
 | `gpt-6.2-sol` (Sol / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.103** | 5.44 | 133,822 | 21.57 | Measured (Firebird 5.0.4) |
 | `gpt-6.3-astra` (Astra / Codex, `low`) | `baseline` | 16 | 62.5% | 62.5% | 62.5% | 100.0% | 0.750 | 1.00 | 103,353 | 9.43 | Measured (Firebird 5.0.4) |
 | `gpt-6.3-astra` (Astra / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.086** | 4.94 | 107,366 | 25.98 | Measured (Firebird 5.0.4) |
-| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `baseline` | 16 | 43.8% | 37.5% | 43.8% | 93.8% | 0.438 | 1.00 | 48,015 | 70.15 | Measured (Firebird 5.0.4) |
-| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `guided` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.125** | 7.25 | 365,154 | 275.91 | Measured (Firebird 5.0.4) |
+| `Qwen/Qwen3.8-27B-FP8` (open-weight) | `baseline` | 16 | 43.8% | 37.5% | 43.8% | 93.8% | 0.438 | 1.00 | 48,015 | 70.15 | Measured (Firebird 5.0.4) |
+| `Qwen/Qwen3.8-27B-FP8` (open-weight) | `guided` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.125** | 7.25 | 365,154 | 275.91 | Measured (Firebird 5.0.4) |
 
 ## Charts
 
@@ -56,11 +56,11 @@ Each arrow traces `baseline` (hollow circle) to `harness` (solid circle): **`Ast
 - **`Avg Iters`** (*How many steps did it take?*) — average number of reasoning/tool steps per task (`1.00` in `baseline`; `4.9–7.3` with the harness).
 - **`Tokens` & `Avg Latency (s)`** — total token usage across all 16 tasks and mean wall-clock latency per task.
 
-## Key Takeaways (Sol, Astra, RedCode `Qwen3.8-27B-FP8`)
+## Key Takeaways (Sol, Astra, `Qwen3.8-27B-FP8`)
 
 All 6 live runs (96 evaluated SQL/PSQL solutions) ran on the same **Firebird 5.0.4** stand (17 tables, 142,841 rows, 16 tasks):
 
-- **Headline finding: 27B open-weight + harness > unassisted frontier LLM.** `Qwen/Qwen3.8-27B-FP8` in RedCode (`guided`) scored **100.0% `PREPARE`** and **93.8% `Exact Result`** — beating unassisted `gpt-6.3-astra` (62.5%) and `gpt-6.2-sol` (50.0%) by **+31.3 to +43.8 pp**, tying frontier models with the harness, and posting the highest `IO Efficiency` (**1.125**).
+- **Headline finding: 27B open-weight + harness > unassisted frontier LLM.** `Qwen/Qwen3.8-27B-FP8` (`guided`) scored **100.0% `PREPARE`** and **93.8% `Exact Result`** — beating unassisted `gpt-6.3-astra` (62.5%) and `gpt-6.2-sol` (50.0%) by **+31.3 to +43.8 pp**, tying frontier models with the harness, and posting the highest `IO Efficiency` (**1.125**).
 - **Biggest lift on open-weight models:** on `Qwen/Qwen3.8-27B-FP8`, the harness lifted `PREPARE %` from **43.8% -> 100.0%** (+56.2 pp), `Exact Result %` from **37.5% -> 93.8%** (**2.5x**, +56.3 pp), `Good Plan %` from **43.8% -> 100.0%**, and `IO Eff` from **0.438 -> 1.125**.
 - **Schema hallucinations wiped out (`12 -> 0`):** without the harness, every model invented columns (Sol: 3, Astra: 4, Qwen: 5 — including non-existent system fields `RDB$DEPENDENCY_NAME` and `RDB$TRIGGER_RELATION`). `fb_get_table_schema` and `fb_get_dependencies` eliminated this failure class entirely.
 - **Dialect & PSQL errors wiped out (`10 -> 0`):** unassisted models emitted client-only `SET TERM ^ ;` in DSQL, invalid `CREATE OR ALTER PACKAGE BODY` (caught by lint rule `FB010`), and fabricated index names inside `PLAN (...)`. `fb_validate_and_explain` caught 100% before final output.

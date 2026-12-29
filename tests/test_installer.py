@@ -63,26 +63,17 @@ def test_preserves_foreign_skills_agents_md_and_mcp_configs_project_scope(tmp_pa
         proj / ".agents" / "skills" / "codex-review" / "SKILL.md",
         proj / ".agents" / "skills" / "firebird-team" / "SKILL.md",
         proj / ".claude" / "skills" / "reuse-first" / "SKILL.md",
-        proj / ".redcode" / "skills" / "my-team-skill" / "SKILL.md",
     ):
         foreign.parent.mkdir(parents=True, exist_ok=True)
         foreign.write_text("# sacred user skill\n", encoding="utf-8")
-
-    # Custom RedCode command
-    (proj / ".redcode" / "commands").mkdir(parents=True, exist_ok=True)
-    (proj / ".redcode" / "commands" / "team-deploy.md").write_text("deploy!\n", encoding="utf-8")
 
     # Pre-existing AGENTS.md starting with indented Markdown code block & CLAUDE.md
     (proj / "AGENTS.md").write_text("    indented_code()\n# Team Rules\n", encoding="utf-8")
     (proj / "CLAUDE.md").write_text("# Claude Rules\nBe concise.\n", encoding="utf-8")
 
-    # Pre-existing JSON MCP configs
+    # Pre-existing JSON MCP config
     (proj / ".mcp.json").write_text(
         json.dumps({"mcpServers": {"postgres": {"command": "pg-mcp"}}}, indent=2),
-        encoding="utf-8",
-    )
-    (proj / "redcode.json").write_text(
-        json.dumps({"theme": "dark", "mcp": {"servers": {"rdb": {"type": "local"}}}}, indent=2),
         encoding="utf-8",
     )
 
@@ -113,33 +104,23 @@ def test_preserves_foreign_skills_agents_md_and_mcp_configs_project_scope(tmp_pa
         skills_source=skills_src,
     )
     assert r1.ok is True
-    assert any("redcode reload" in h for h in r1.hints)
 
     # Verify foreign skills untouched and unrelated source skill NOT copied
     for foreign in (
         proj / ".agents" / "skills" / "codex-review" / "SKILL.md",
         proj / ".claude" / "skills" / "reuse-first" / "SKILL.md",
-        proj / ".redcode" / "skills" / "my-team-skill" / "SKILL.md",
     ):
         assert foreign.read_text() == "# sacred user skill\n"
     assert not (proj / ".agents" / "skills" / "unrelated-skill").exists()
     assert (proj / ".agents" / "skills" / "firebird-workflow" / "SKILL.md").exists()
-    assert (proj / ".redcode" / "commands" / "fb-health.md").exists()
-    assert (proj / ".redcode" / "commands" / "team-deploy.md").exists()
 
     # Verify backups created & existing MCP servers + TOML comments preserved
     assert (proj / ".mcp.json.fb-harness.bak").exists()
-    assert (proj / "redcode.json.fb-harness.bak").exists()
     assert (proj / ".codex" / "config.toml.fb-harness.bak").exists()
 
     mcp_json = json.loads((proj / ".mcp.json").read_text(encoding="utf-8"))
     assert "postgres" in mcp_json["mcpServers"]
     assert "firebird-harness" in mcp_json["mcpServers"]
-
-    redcode_json = json.loads((proj / "redcode.json").read_text(encoding="utf-8"))
-    assert redcode_json["theme"] == "dark"
-    assert "rdb" in redcode_json["mcp"]["servers"]
-    assert redcode_json["mcp"]["servers"]["firebird-harness"]["type"] == "local"
 
     codex_text = (proj / ".codex" / "config.toml").read_text(encoding="utf-8")
     assert "# User codex config comment" in codex_text
@@ -182,18 +163,14 @@ def test_preserves_foreign_skills_agents_md_and_mcp_configs_project_scope(tmp_pa
     )
     assert u1.ok is True
 
-    # Foreign skills (including user's own `firebird-team`!) and custom RedCode command survive
+    # Foreign skills (including user's own `firebird-team`!) survive
     assert (proj / ".agents" / "skills" / "codex-review" / "SKILL.md").exists()
     assert (proj / ".agents" / "skills" / "firebird-team" / "SKILL.md").exists()
     assert (proj / ".claude" / "skills" / "reuse-first" / "SKILL.md").exists()
-    assert (proj / ".redcode" / "skills" / "my-team-skill" / "SKILL.md").exists()
-    assert (proj / ".redcode" / "commands" / "team-deploy.md").exists()
 
-    # Managed skills & commands removed
+    # Managed skills removed
     assert not (proj / ".agents" / "skills" / "firebird-workflow").exists()
     assert not (proj / ".claude" / "skills" / "firebird-workflow").exists()
-    assert not (proj / ".redcode" / "skills" / "firebird-workflow").exists()
-    assert not (proj / ".redcode" / "commands" / "fb-health.md").exists()
 
     # AGENTS.md leading indentation preserved byte-for-byte, marker block gone
     agents_after = (proj / "AGENTS.md").read_text(encoding="utf-8")
@@ -204,10 +181,6 @@ def test_preserves_foreign_skills_agents_md_and_mcp_configs_project_scope(tmp_pa
     mcp_after = json.loads((proj / ".mcp.json").read_text(encoding="utf-8"))
     assert "postgres" in mcp_after["mcpServers"]
     assert "firebird-harness" not in mcp_after["mcpServers"]
-
-    redcode_after = json.loads((proj / "redcode.json").read_text(encoding="utf-8"))
-    assert "rdb" in redcode_after["mcp"]["servers"]
-    assert "firebird-harness" not in redcode_after["mcp"]["servers"]
 
     codex_after_text = (proj / ".codex" / "config.toml").read_text(encoding="utf-8")
     assert "# User codex config comment" in codex_after_text
@@ -230,13 +203,13 @@ def test_user_scope_and_force_protection(tmp_path: Path) -> None:
     skills_src = _make_fake_skills_source(tmp_path)
 
     # Pre-existing modified firebird skill in user home
-    custom_skill = home / ".config" / "redcode" / "skills" / "firebird-workflow"
+    custom_skill = home / ".agents" / "skills" / "firebird-workflow"
     custom_skill.mkdir(parents=True)
     (custom_skill / "SKILL.md").write_text("# user customized workflow\n", encoding="utf-8")
 
     # Without --force: modified firebird-* skill is skipped with warning
     r1 = install_harness(
-        target=InstallTarget.REDCODE,
+        target=InstallTarget.CODEX,
         scope=InstallScope.USER,
         profile=HarnessProfile.GUIDED,
         force=False,
@@ -246,12 +219,12 @@ def test_user_scope_and_force_protection(tmp_path: Path) -> None:
     )
     assert any("differs from bundled version" in w for w in r1.warnings)
     assert (custom_skill / "SKILL.md").read_text() == "# user customized workflow\n"
-    assert (home / ".config" / "redcode" / "AGENTS.md").exists()
-    assert (home / ".config" / "redcode" / "redcode.json").exists()
+    assert (home / ".codex" / "AGENTS.md").exists()
+    assert (home / ".codex" / "config.toml").exists()
 
     # With --force: modified firebird-* skill is updated
     r2 = install_harness(
-        target=InstallTarget.REDCODE,
+        target=InstallTarget.CODEX,
         scope=InstallScope.USER,
         profile=HarnessProfile.GUIDED,
         force=True,
@@ -264,10 +237,10 @@ def test_user_scope_and_force_protection(tmp_path: Path) -> None:
 
     # Uninstall on user scope reports empty AGENTS.md cleanly
     u = uninstall_harness(
-        target=InstallTarget.REDCODE,
+        target=InstallTarget.CODEX,
         scope=InstallScope.USER,
         project_root=proj,
         home_dir=home,
     )
     assert any("no remaining user text" in h for h in u.hints)
-    assert (home / ".config" / "redcode" / "AGENTS.md").read_text() == ""
+    assert (home / ".codex" / "AGENTS.md").read_text() == ""
