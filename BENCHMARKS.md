@@ -25,7 +25,7 @@ Without the harness, models only compile 43.8–62.5% of queries. With the harne
 ### 2. Query Plans (`Good Plan %`) & Disk Efficiency (`IO Efficiency`)
 ![Good Plan % and IO Efficiency](docs/assets/benchmarks/02_plan_and_io_efficiency.svg)
 
-With the harness, all models eliminate forbidden `NATURAL` table scans (**100% `Good Plan`**) and move from `0.44–0.75` to **`1.09–1.13` `IO Efficiency`** on `MON$IO_STATS` (dashed `1.00` = reference SQL: verified queries read even fewer pages than the hand-written reference).
+With the harness, all models eliminate forbidden `NATURAL` table scans (**100% `Good Plan`**) and move from `0.44–0.75` to **`1.09–1.13` `IO Efficiency`** on `MON$IO_STATS` (`min(2.0, ref_page_fetches / cand_page_fetches)`, dashed `1.00` = reference SQL). On the system-table impact queries (`15`–`16`), all three models avoided wrapping indexed `RDB$` columns in `TRIM()`, fetching significantly fewer pages than the reference query.
 
 ### 3. Failure Breakdown Across 48 Runs
 ![Failures by Category](docs/assets/benchmarks/03_failure_elimination.svg)
@@ -52,7 +52,7 @@ Each arrow traces `baseline` (hollow circle) to `harness` (solid circle): **`Ast
 - **`Exact Result %`** (*Are the returned data right?*) — share of tasks whose live result set on the 142,841-row database matches `reference_sql`. Primary measure of business correctness.
 - **`Good Plan %`** (*Will it avoid killing production?*) — share of tasks whose live Firebird `EXPLAIN PLAN` avoids forbidden `NATURAL` full-table scans on large fact tables (`DOC_ORDERS`, `DOC_ORDER_ITEMS`, etc.).
 - **`Lint Clean %`** (*Free of Firebird antipatterns?*) — share of outputs with zero error-level static linter findings (`FB001`–`FB010`: `LIMIT`, `ILIKE`, `CREATE OR ALTER PACKAGE BODY`, functions wrapping indexed columns, etc.).
-- **`IO Eff`** (*How gentle is it on disk I/O?*) — ratio of reference page reads to candidate page reads (`ref_reads / candidate_reads`) measured via `MON$IO_STATS`. `0.0` = failed; `1.0` = matches reference; **`> 1.0`** = reads fewer pages than reference SQL.
+- **`IO Eff`** (*How gentle is it on disk I/O?*) — ratio of reference to candidate page fetches, **`min(2.0, ref_page_fetches / cand_page_fetches)`**, measured via `MON$IO_STATS` (`1.0` for DDL-only tasks, `0.0` for failed tasks). `1.0` = matches reference; **`> 1.0`** = fetches fewer pages than the reference SQL.
 - **`Avg Iters`** (*How many steps did it take?*) — average number of reasoning/tool steps per task (`1.00` in `baseline`; `4.9–7.3` with the harness).
 - **`Tokens` & `Avg Latency (s)`** — total token usage across all 16 tasks and mean wall-clock latency per task.
 
@@ -68,3 +68,10 @@ All 6 live runs (96 evaluated SQL/PSQL solutions) ran on the same **Firebird 5.0
   - `gpt-6.2-sol` & `gpt-6.3-astra` (`minimal`): only separator spacing `','` vs `', '` inside `LIST(ORDER_NO, ...)` on `03_dialect_list_aggregation` (16/16 semantically correct).
   - `Qwen/Qwen3.8-27B-FP8` (`guided`): passed `03_dialect_list_aggregation` cleanly; its only mismatch was placing `DOC_ORDERS` filters inside a `LEFT JOIN` instead of an `INNER JOIN` on `08_analytics_recursive_category_revenue`.
 - **Low overhead:** frontier models (`minimal`) averaged ~5 tool calls (`gpt-6.3-astra` used just **+3.9%** more tokens than `baseline`); the 27B open-weight model (`guided`) used 7.25 verification steps to jump from 37.5% to 93.8%.
+
+## Methodology & Limitations
+
+- **Why `baseline` receives table names only (not full DDL):** `baseline` mirrors asking an agent about an unfamiliar Firebird database without a schema-discovery harness, and separates *schema hallucinations* (`-206`) from *dialect/PSQL errors* (`-104`, `SET TERM`, `FB010`). Even ignoring all schema hallucinations, `baseline` still had **10 dialect/PSQL errors** across 48 runs (`4` Sol, `2` Astra, `4` Qwen), all reduced to **`0`** with the harness.
+- **Model & runner settings:** `gpt-6.2-sol` and `gpt-6.3-astra` ran via Codex CLI (`reasoning_effort = low`, `minimal` profile); `Qwen/Qwen3.8-27B-FP8` ran with the `guided` profile (MCP + 5 skills + `AGENTS.md`).
+- **Why `Avg IO Eff > 1.0`:** per-task `IO Eff` is `min(2.0, ref_page_fetches / cand_page_fetches)` (`1.0` for DDL tasks). On tasks `15`–`16`, all three models queried indexed `RDB$` columns without `TRIM()` (hitting the `2.0` cap), while on task `05` Sol beat the reference (`1.293`) and on task `06` Qwen matched it (`0.993`) while Sol/Astra fetched more pages (`0.370`).
+- **Scope:** 16 tasks across 5 categories on one 17-table mini-ERP schema (`142,841` rows) — intended as a transparent, reproducible benchmark rather than an exhaustive enterprise suite.

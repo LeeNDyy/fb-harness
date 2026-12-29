@@ -230,7 +230,14 @@ def evaluate_candidate_against_db(
         err_text = (
             err_obj.get("message", "") if isinstance(err_obj, dict) else str(err_obj or "")
         ).upper()
-        if "TIMEOUT" in err_text or "CANCELLED" in err_text:
+        err_gds = err_obj.get("gdscode") if isinstance(err_obj, dict) else None
+        is_timeout = (
+            err_gds == 335544794
+            or "OPERATION WAS CANCELLED" in err_text
+            or "STATEMENT TIMEOUT" in err_text
+            or "TIMEOUT EXPIRED" in err_text
+        )
+        if is_timeout:
             failure_category = "timeout"
         elif "TABLE UNKNOWN" in err_text or "COLUMN UNKNOWN" in err_text:
             failure_category = "schema_hallucination"

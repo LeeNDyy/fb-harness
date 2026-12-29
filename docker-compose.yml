@@ -17,7 +17,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "echo 'SELECT 1 FROM RDB$$DATABASE;' | /opt/firebird/bin/isql -u SYSDBA -p \"$$FIREBIRD_ROOT_PASSWORD\" -q /var/lib/firebird/data/erp_eval.fdb",
+          "echo 'SELECT 1 FROM RDB$$DATABASE;' | /opt/firebird/bin/isql -u SYSDBA -p \"$$FIREBIRD_ROOT_PASSWORD\" -q 127.0.0.1/3050:/var/lib/firebird/data/erp_eval.fdb",
         ]
       interval: 5s
       timeout: 5s

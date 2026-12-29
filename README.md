@@ -6,8 +6,12 @@ LLMs are heavily biased toward PostgreSQL and MySQL — on Firebird they halluci
 
 ## Quick Start
 
+Install from source (requires `uv` and a local `libfbclient` — or use the [Docker stand](docs/guide/local-dev-stand.md) with zero host dependencies):
+
 ```bash
-uv tool install firebird-agent-harness
+git clone <repo-url>
+cd firebird-agent-harness
+uv tool install .
 ```
 
 Connect `fb-harness` to your agent with a single non-destructive command (smart defaults pick `minimal` for frontier agents and `guided` for `all` / open-weight setups; existing user configs and skills are never overwritten):

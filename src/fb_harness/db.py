@@ -106,7 +106,7 @@ def _apply_statement_timeout(cur: Any, timeout_sec: int) -> None:
         cur.execute(f"SET STATEMENT TIMEOUT {int(timeout_sec)} SECOND")
 
 
-def _infer_error_hint(message: str) -> str | None:
+def _infer_error_hint(message: str, gdscode: int | None = None) -> str | None:
     upper = message.upper()
     if "TOKEN UNKNOWN" in upper and "LIMIT" in upper:
         return "Firebird uses `SELECT FIRST N [SKIP M]` or `OFFSET M ROWS FETCH NEXT N ROWS ONLY`."
@@ -121,7 +121,12 @@ def _infer_error_hint(message: str) -> str | None:
         return "Inspect real schema via `fb_search_objects` and `fb_get_table_schema`."
     if "READ ONLY TRANSACTION" in upper:
         return "Connection is in read-only mode (`restricted`). Writes require `write` mode."
-    if "TIMEOUT" in upper or "CANCELLED" in upper:
+    if (
+        gdscode == 335544794
+        or "OPERATION WAS CANCELLED" in upper
+        or "STATEMENT TIMEOUT" in upper
+        or "TIMEOUT EXPIRED" in upper
+    ):
         return "Query exceeded statement timeout; add selective WHERE filters or check indexes."
     return None
 
@@ -135,7 +140,7 @@ def format_db_error(
     gds_codes = getattr(exc, "gds_codes", None) or ()
     gdscode = int(gds_codes[0]) if gds_codes else None
     sqlcode = getattr(exc, "sqlcode", None)
-    hint = _infer_error_hint(message)
+    hint = _infer_error_hint(message, gdscode=gdscode)
     if hint is None and lint_warnings:
         first_err = next((w for w in lint_warnings if w.get("severity") == "error"), None)
         if first_err is not None:
