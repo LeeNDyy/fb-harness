@@ -24,6 +24,45 @@ services:
       retries: 12
       start_period: 10s
 
+  mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: fb-harness-mcp
+    restart: unless-stopped
+    depends_on:
+      firebird:
+        condition: service_healthy
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - uv_cache:/root/.cache/uv
+      - dev_venv:/opt/venv
+    ports:
+      - "127.0.0.1:${FB_MCP_PORT:-3003}:3003"
+    environment:
+      UV_PROJECT_ENVIRONMENT: /opt/venv
+      FIREBIRD_HOST: firebird
+      FIREBIRD_PORT: 3050
+      FIREBIRD_DATABASE: /var/lib/firebird/data/erp_eval.fdb
+      FIREBIRD_USER: SYSDBA
+      FIREBIRD_PASSWORD: ${FIREBIRD_PASSWORD:-masterkey}
+      FB_ACCESS_MODE: ${FB_ACCESS_MODE:-restricted}
+      FB_ALLOW_WRITE: ${FB_ALLOW_WRITE:-false}
+    command:
+      [
+        "uv",
+        "run",
+        "fb-harness",
+        "mcp",
+        "--transport",
+        "http",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "3003",
+      ]
+
   dev:
     profiles: ["dev"]
     build:

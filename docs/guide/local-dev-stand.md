@@ -2,19 +2,26 @@
 
 Если хотите прямо сейчас поднять тестовую БД Firebird 5.0, наполнить её реалистичной мини-ERP схемой (17 таблиц, **142 841 строка**) и прогнать тесты/бенчмарк без установки локального `Firebird.framework`:
 
-## 1. Поднять Firebird 5.0 (слушает только `127.0.0.1:3050`)
+## 1. Поднять Firebird 5.0 и MCP-сервер одной командой (слушают только `127.0.0.1`)
 ```bash
-docker-compose up -d firebird --wait
+docker-compose up -d
 ```
+После старта работают:
+- Firebird 5.0: `127.0.0.1:3050`
+- MCP-сервер (`streamable-http`): `http://127.0.0.1:3003/mcp` и `http://127.0.0.1:3003/health`
 
-## 2. Наполнить мини-ERP БД и проверить подключение
-Контейнер `dev` (`Dockerfile.dev`) уже содержит `uv`, Python 3.12 и нативный `libfbclient.so.5.0.4` из образа `firebirdsql/firebird:5`:
+## 2. Наполнить мини-ERP БД (один раз) и подключить к Codex / RedCode
 ```bash
-docker-compose --profile dev run --rm dev uv sync --extra dev --extra eval
 docker-compose --profile dev run --rm dev uv run fb-harness seed
-docker-compose --profile dev run --rm dev uv run fb-harness smoke
+
+# Подключить к Codex CLI:
+codex mcp add firebird-harness --url http://127.0.0.1:3003/mcp
+
+# Или подключить к RedCode:
+redcode mcp add firebird-harness --url http://127.0.0.1:3003/mcp
+redcode reload
 ```
-*(Если на хосте уже установлены `uv` и `libfbclient` / `Firebird.framework`, можно запускать `uv run fb-harness ...` напрямую без `--profile dev`.)*
+После этого достаточно открыть терминал в папке проекта, запустить `codex` (или `redcode`) и просто написать: *«давай поработаем с базой, что ты умеешь?»*.
 
 ## 3. Прогнать тесты, линтер и oracle-бенчмарк
 ```bash
