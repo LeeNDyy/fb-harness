@@ -21,9 +21,7 @@
 | `gpt-6.3-astra` (Astra / Codex, `low`) | `baseline` | 16 | 62.5% | 62.5% | 62.5% | 100.0% | 0.750 | 1.00 | 103 353 | 9.43 | Measured (Firebird 5.0.4) |
 | `gpt-6.3-astra` (Astra / Codex, `low`) | `minimal` | 16 | **100.0%** | **93.8%** | **100.0%** | **100.0%** | **1.086** | 4.94 | 107 366 | 25.98 | Measured (Firebird 5.0.4) |
 | `Qwen/Qwen3.8-27B-FP8` (RedCode) | `baseline` | 16 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Planned |
-| `Qwen/Qwen3.8-27B-FP8` (RedCode) | `skills` | 16 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Planned |
 | `Qwen/Qwen3.8-27B-FP8` (RedCode) | `guided` | 16 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Planned |
-| `OpenCode Go` (DeepSeek / GLM / Kimi) | `baseline` vs `guided` | 16 | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | _TBD_ | Planned |
 
 ## Ключевые наблюдения (`gpt-6.2-sol` и `gpt-6.3-astra`: `baseline` vs `minimal`)
 
