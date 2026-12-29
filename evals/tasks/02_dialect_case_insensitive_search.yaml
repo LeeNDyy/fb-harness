@@ -1,0 +1,19 @@
+id: "02_dialect_case_insensitive_search"
+category: "dialect"
+difficulty: "easy"
+prompt: >
+  Write a Firebird 5.0 SQL query to find the first 15 contragents whose `NAME` contains
+  the substring `'sever'` (case-insensitive), ordered by `ID ASC`. Return trimmed
+  `CONTRAGENT_CODE` (alias `CODE`) and `NAME`. Mind Firebird's `CHAR(10)` trailing spaces.
+reference_sql: |
+  SELECT FIRST 15
+      TRIM(CONTRAGENT_CODE) AS CODE,
+      NAME
+  FROM REF_CONTRAGENTS
+  WHERE NAME CONTAINING 'sever'
+  ORDER BY ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: []
+  lint_zero_errors: true

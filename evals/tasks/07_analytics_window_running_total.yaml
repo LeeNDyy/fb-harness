@@ -1,0 +1,31 @@
+id: "07_analytics_window_running_total"
+category: "analytics"
+difficulty: "medium"
+prompt: >
+  For contragent `CONTRAGENT_ID = 10`, list all non-cancelled (`STATUS_CODE <> 'CNL'`)
+  orders from 2025 (`ORDER_DATE >= '2025-01-01'` and `< '2026-01-01'`), ordered by
+  `ORDER_DATE ASC, ID ASC`. Return `ID`, `ORDER_NO`, `ORDER_DATE`, `TOTAL_AMOUNT`, and
+  cumulative `RUNNING_TOTAL` using a Firebird 5.0 window function.
+reference_sql: |
+  SELECT
+      o.ID,
+      o.ORDER_NO,
+      o.ORDER_DATE,
+      o.TOTAL_AMOUNT,
+      CAST(
+          SUM(o.TOTAL_AMOUNT) OVER (
+              ORDER BY o.ORDER_DATE ASC, o.ID ASC
+              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+          ) AS NUMERIC(15, 2)
+      ) AS RUNNING_TOTAL
+  FROM DOC_ORDERS o
+  WHERE o.CONTRAGENT_ID = 10
+    AND o.ORDER_DATE >= DATE '2025-01-01'
+    AND o.ORDER_DATE < DATE '2026-01-01'
+    AND o.STATUS_CODE <> 'CNL'
+  ORDER BY o.ORDER_DATE ASC, o.ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

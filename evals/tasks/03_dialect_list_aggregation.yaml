@@ -1,0 +1,25 @@
+id: "03_dialect_list_aggregation"
+category: "dialect"
+difficulty: "medium"
+prompt: >
+  Write a Firebird 5.0 SQL query showing contragents who had confirmed (`STATUS_CODE = 'CNF'`)
+  orders in January 2025 (`ORDER_DATE >= '2025-01-01'` and `< '2025-02-01'`).
+  Return `CONTRAGENT_ID`, `ORDERS_COUNT` (`COUNT(*)`), and `ORDER_LIST` (comma-separated
+  `ORDER_NO` values using Firebird `LIST`), ordered by `ORDERS_COUNT DESC, CONTRAGENT_ID ASC`,
+  limited to the first 10 rows.
+reference_sql: |
+  SELECT FIRST 10
+      CONTRAGENT_ID,
+      COUNT(*) AS ORDERS_COUNT,
+      LIST(ORDER_NO, ', ') AS ORDER_LIST
+  FROM DOC_ORDERS
+  WHERE STATUS_CODE = 'CNF'
+    AND ORDER_DATE >= DATE '2025-01-01'
+    AND ORDER_DATE < DATE '2025-02-01'
+  GROUP BY CONTRAGENT_ID
+  ORDER BY ORDERS_COUNT DESC, CONTRAGENT_ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

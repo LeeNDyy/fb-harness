@@ -1,0 +1,22 @@
+id: "09_opt_rewrite_extract_year"
+category: "optimization"
+difficulty: "easy"
+prompt: >
+  Rewrite the following slow Firebird query so it eliminates the `NATURAL` scan on
+  `DOC_ORDERS` while returning identical rows:
+  `SELECT FIRST 20 ID, ORDER_NO, TOTAL_AMOUNT FROM DOC_ORDERS WHERE STATUS_CODE = 'CNF' AND EXTRACT(YEAR FROM ORDER_DATE) = 2025 ORDER BY ORDER_DATE ASC, ID ASC`
+reference_sql: |
+  SELECT FIRST 20
+      ID,
+      ORDER_NO,
+      TOTAL_AMOUNT
+  FROM DOC_ORDERS
+  WHERE STATUS_CODE = 'CNF'
+    AND ORDER_DATE >= DATE '2025-01-01'
+    AND ORDER_DATE < DATE '2026-01-01'
+  ORDER BY ORDER_DATE ASC, ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

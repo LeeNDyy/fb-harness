@@ -1,0 +1,45 @@
+id: "12_psql_selectable_branch_report"
+category: "psql"
+difficulty: "medium"
+prompt: >
+  Write a Firebird 5.0 selectable stored procedure `CREATE OR ALTER PROCEDURE SP_EVAL_BRANCH_DEBT`
+  taking `(P_DATE_FROM DATE, P_DATE_TO DATE)` and returning
+  `(BRANCH_ID BIGINT, BRANCH_NAME VARCHAR(120), DEBT_AMOUNT NUMERIC(15, 2))` using `SUSPEND`
+  for confirmed/shipped (`'CNF'`, `'SHP'`) unpaid orders in `[P_DATE_FROM, P_DATE_TO]`.
+  Do NOT use `SELECT *`.
+reference_sql: |
+  CREATE OR ALTER PROCEDURE SP_EVAL_BRANCH_DEBT (
+      P_DATE_FROM DATE,
+      P_DATE_TO   DATE
+  )
+  RETURNS (
+      BRANCH_ID   BIGINT,
+      BRANCH_NAME VARCHAR(120),
+      DEBT_AMOUNT NUMERIC(15, 2)
+  )
+  AS
+  BEGIN
+      FOR
+          SELECT
+              b.ID,
+              b.BRANCH_NAME,
+              CAST(COALESCE(SUM(o.TOTAL_AMOUNT - o.PAID_AMOUNT), 0) AS NUMERIC(15, 2))
+          FROM DOC_ORDERS o
+          JOIN REF_BRANCHES b ON b.ID = o.BRANCH_ID
+          WHERE o.STATUS_CODE IN ('CNF', 'SHP')
+            AND o.ORDER_DATE >= :P_DATE_FROM
+            AND o.ORDER_DATE <= :P_DATE_TO
+            AND o.PAID_AMOUNT < o.TOTAL_AMOUNT
+          GROUP BY b.ID, b.BRANCH_NAME
+          ORDER BY 3 DESC
+          INTO :BRANCH_ID, :BRANCH_NAME, :DEBT_AMOUNT
+      DO
+          SUSPEND;
+  END
+checks:
+  must_prepare: true
+  compare_result: false
+  access_mode: "dev"
+  forbid_natural_on: []
+  lint_zero_errors: true
+  must_contain: ["RETURNS", "SUSPEND"]

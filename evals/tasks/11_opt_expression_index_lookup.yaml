@@ -1,0 +1,19 @@
+id: "11_opt_expression_index_lookup"
+category: "optimization"
+difficulty: "medium"
+prompt: >
+  Find all contragents whose name starts with `'OOO Sever'` (case-insensitive) by leveraging
+  the existing Firebird expression index on `REF_CONTRAGENTS` so there is NO `NATURAL` scan
+  on `REF_CONTRAGENTS`. Return `ID` and `NAME`, ordered by `ID ASC`.
+reference_sql: |
+  SELECT
+      ID,
+      NAME
+  FROM REF_CONTRAGENTS
+  WHERE UPPER(NAME) STARTING WITH 'OOO SEVER'
+  ORDER BY ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["REF_CONTRAGENTS"]
+  lint_zero_errors: true

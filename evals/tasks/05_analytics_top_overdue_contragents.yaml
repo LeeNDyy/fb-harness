@@ -1,0 +1,28 @@
+id: "05_analytics_top_overdue_contragents"
+category: "analytics"
+difficulty: "medium"
+prompt: >
+  Find the top 10 contragents by total unpaid debt (`SUM(TOTAL_AMOUNT - PAID_AMOUNT)`)
+  for confirmed or shipped orders (`STATUS_CODE IN ('CNF', 'SHP')`) placed in 2025
+  (`ORDER_DATE >= '2025-01-01'` and `< '2026-01-01'`) with `DUE_DATE < DATE '2026-12-01'`
+  and `PAID_AMOUNT < TOTAL_AMOUNT`. Return `CONTRAGENT_ID`, `CONTRAGENT_NAME`,
+  and `DEBT_AMOUNT` (`NUMERIC(15, 2)`), ordered by `DEBT_AMOUNT DESC, CONTRAGENT_ID ASC`.
+reference_sql: |
+  SELECT FIRST 10
+      c.ID AS CONTRAGENT_ID,
+      c.NAME AS CONTRAGENT_NAME,
+      CAST(SUM(o.TOTAL_AMOUNT - o.PAID_AMOUNT) AS NUMERIC(15, 2)) AS DEBT_AMOUNT
+  FROM DOC_ORDERS o
+  JOIN REF_CONTRAGENTS c ON c.ID = o.CONTRAGENT_ID
+  WHERE o.STATUS_CODE IN ('CNF', 'SHP')
+    AND o.ORDER_DATE >= DATE '2025-01-01'
+    AND o.ORDER_DATE < DATE '2026-01-01'
+    AND o.DUE_DATE < DATE '2026-12-01'
+    AND o.PAID_AMOUNT < o.TOTAL_AMOUNT
+  GROUP BY c.ID, c.NAME
+  ORDER BY DEBT_AMOUNT DESC, c.ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

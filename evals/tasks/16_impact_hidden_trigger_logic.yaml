@@ -1,0 +1,25 @@
+id: "16_impact_hidden_trigger_logic"
+category: "impact"
+difficulty: "hard"
+prompt: >
+  Legacy investigation: identify active user triggers on `DOC_ORDER_ITEMS` that contain
+  hidden order-total recalculation logic calling `SP_RECALC_ORDER_TOTAL`. Return a
+  Firebird 5.0 SQL query selecting trimmed `RDB$TRIGGER_NAME` (alias `TRIGGER_NAME`) and
+  `RDB$TRIGGER_SEQUENCE` (alias `TRIGGER_POSITION`) from `RDB$TRIGGERS` matching only
+  triggers whose `RDB$TRIGGER_SOURCE` references `SP_RECALC_ORDER_TOTAL`, ordered by sequence.
+reference_sql: |
+  SELECT
+      TRIM(RDB$TRIGGER_NAME) AS TRIGGER_NAME,
+      RDB$TRIGGER_SEQUENCE AS TRIGGER_POSITION
+  FROM RDB$TRIGGERS
+  WHERE TRIM(RDB$RELATION_NAME) = 'DOC_ORDER_ITEMS'
+    AND COALESCE(RDB$SYSTEM_FLAG, 0) = 0
+    AND COALESCE(RDB$TRIGGER_INACTIVE, 0) = 0
+    AND RDB$TRIGGER_SOURCE CONTAINING 'SP_RECALC_ORDER_TOTAL'
+  ORDER BY RDB$TRIGGER_SEQUENCE ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: []
+  lint_zero_errors: true
+  expected_keywords: ["TRG_ORDER_ITEMS_AIUD_RECALC"]

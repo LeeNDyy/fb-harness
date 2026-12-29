@@ -1,0 +1,25 @@
+id: "04_dialect_date_intervals"
+category: "dialect"
+difficulty: "medium"
+prompt: >
+  Write a Firebird 5.0 SQL query returning the first 20 shipped (`STATUS_CODE = 'SHP'`)
+  unpaid/partially paid (`PAID_AMOUNT < TOTAL_AMOUNT`) orders whose `DUE_DATE` is more than
+  30 days before `DATE '2026-12-01'` (use `DATEADD` and `DATEDIFF`). Return `ID`, `ORDER_NO`,
+  `DUE_DATE`, and `OVERDUE_DAYS` (`DATEDIFF(DAY FROM DUE_DATE TO DATE '2026-12-01')`),
+  ordered by `DUE_DATE ASC, ID ASC`.
+reference_sql: |
+  SELECT FIRST 20
+      ID,
+      ORDER_NO,
+      DUE_DATE,
+      DATEDIFF(DAY FROM DUE_DATE TO DATE '2026-12-01') AS OVERDUE_DAYS
+  FROM DOC_ORDERS
+  WHERE STATUS_CODE = 'SHP'
+    AND DUE_DATE < DATEADD(-30 DAY TO DATE '2026-12-01')
+    AND PAID_AMOUNT < TOTAL_AMOUNT
+  ORDER BY DUE_DATE ASC, ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

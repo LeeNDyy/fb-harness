@@ -1,0 +1,18 @@
+id: "15_impact_dependencies_recalc"
+category: "impact"
+difficulty: "medium"
+prompt: >
+  Impact analysis: find every database object that depends on `SP_RECALC_ORDER_TOTAL`
+  (query `RDB$DEPENDENCIES` directly or inspect via `fb_get_dependencies`). Return a
+  Firebird 5.0 SQL query listing distinct trimmed `DEPENDENT_NAME` ordered alphabetically.
+reference_sql: |
+  SELECT DISTINCT TRIM(RDB$DEPENDENT_NAME) AS DEPENDENT_NAME
+  FROM RDB$DEPENDENCIES
+  WHERE TRIM(RDB$DEPENDED_ON_NAME) = 'SP_RECALC_ORDER_TOTAL'
+  ORDER BY 1
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: []
+  lint_zero_errors: true
+  expected_keywords: ["TRG_ORDER_ITEMS_AIUD_RECALC", "PKG_ORDERS"]

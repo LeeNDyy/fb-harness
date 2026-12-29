@@ -1,0 +1,37 @@
+id: "08_analytics_recursive_category_revenue"
+category: "analytics"
+difficulty: "hard"
+prompt: >
+  Use a Firebird 5.0 `WITH RECURSIVE` CTE over `REF_PRODUCT_GROUPS` starting from root
+  category `GROUP_CODE = 'CAT-IND'` to find all descendant product categories, then compute
+  total `LINE_TOTAL` revenue for closed orders (`STATUS_CODE = 'CLS'`) in January 2025
+  (`ORDER_DATE >= '2025-01-01'` and `< '2025-02-01'`). Return `GROUP_CODE`, `GROUP_NAME`,
+  and `REVENUE` (`NUMERIC(15, 2)`), ordered by `REVENUE DESC, GROUP_CODE ASC`.
+reference_sql: |
+  WITH RECURSIVE CAT_SUBTREE AS (
+      SELECT g.ID, g.GROUP_CODE, g.GROUP_NAME
+      FROM REF_PRODUCT_GROUPS g
+      WHERE g.GROUP_CODE = 'CAT-IND'
+      UNION ALL
+      SELECT c.ID, c.GROUP_CODE, c.GROUP_NAME
+      FROM REF_PRODUCT_GROUPS c
+      JOIN CAT_SUBTREE t ON c.PARENT_ID = t.ID
+  )
+  SELECT
+      cs.GROUP_CODE,
+      cs.GROUP_NAME,
+      CAST(SUM(i.LINE_TOTAL) AS NUMERIC(15, 2)) AS REVENUE
+  FROM DOC_ORDERS o
+  JOIN DOC_ORDER_ITEMS i ON i.ORDER_ID = o.ID
+  JOIN REF_PRODUCTS p ON p.ID = i.PRODUCT_ID
+  JOIN CAT_SUBTREE cs ON cs.ID = p.GROUP_ID
+  WHERE o.STATUS_CODE = 'CLS'
+    AND o.ORDER_DATE >= DATE '2025-01-01'
+    AND o.ORDER_DATE < DATE '2025-02-01'
+  GROUP BY cs.GROUP_CODE, cs.GROUP_NAME
+  ORDER BY REVENUE DESC, cs.GROUP_CODE ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS", "DOC_ORDER_ITEMS"]
+  lint_zero_errors: true

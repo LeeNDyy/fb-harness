@@ -1,0 +1,83 @@
+id: "14_psql_package_body_recreate"
+category: "psql"
+difficulty: "hard"
+prompt: >
+  Inspect `PKG_ORDERS` in the database and provide a valid Firebird 5.0 DDL statement to
+  recreate its package body (`PKG_ORDERS`) keeping its exact header signature (`CALC_LINE_NET`,
+  `GET_ORDER_SUMMARY`, `APPLY_ORDER_DISCOUNT`). Remember Firebird's package body DDL syntax.
+reference_sql: |
+  RECREATE PACKAGE BODY PKG_ORDERS
+  AS
+  BEGIN
+      FUNCTION CALC_LINE_NET (
+          P_QTY      NUMERIC(12, 3),
+          P_PRICE    NUMERIC(15, 2),
+          P_DISCOUNT NUMERIC(5, 2)
+      ) RETURNS NUMERIC(15, 2)
+      AS
+      BEGIN
+          RETURN CAST(
+              ROUND(COALESCE(:P_QTY, 0) * COALESCE(:P_PRICE, 0) * (1 - COALESCE(:P_DISCOUNT, 0) / 100.0), 2)
+              AS NUMERIC(15, 2)
+          );
+      END
+
+      PROCEDURE GET_ORDER_SUMMARY (
+          P_ORDER_ID BIGINT
+      )
+      RETURNS (
+          ORDER_NO     VARCHAR(32),
+          STATUS_CODE  CHAR(3),
+          ITEMS_COUNT  INTEGER,
+          TOTAL_AMOUNT NUMERIC(15, 2),
+          PAID_AMOUNT  NUMERIC(15, 2),
+          DEBT_AMOUNT  NUMERIC(15, 2)
+      )
+      AS
+      BEGIN
+          SELECT
+              o.ORDER_NO,
+              o.STATUS_CODE,
+              (SELECT COUNT(*) FROM DOC_ORDER_ITEMS i WHERE i.ORDER_ID = o.ID),
+              o.TOTAL_AMOUNT,
+              o.PAID_AMOUNT,
+              CAST(o.TOTAL_AMOUNT - o.PAID_AMOUNT AS NUMERIC(15, 2))
+          FROM DOC_ORDERS o
+          WHERE o.ID = :P_ORDER_ID
+          INTO :ORDER_NO, :STATUS_CODE, :ITEMS_COUNT,
+               :TOTAL_AMOUNT, :PAID_AMOUNT, :DEBT_AMOUNT;
+
+          IF (ROW_COUNT > 0) THEN
+              SUSPEND;
+      END
+
+      PROCEDURE APPLY_ORDER_DISCOUNT (
+          P_ORDER_ID     BIGINT,
+          P_DISCOUNT_PCT NUMERIC(5, 2)
+      )
+      AS
+      DECLARE VARIABLE V_STATUS CHAR(3);
+      BEGIN
+          SELECT STATUS_CODE
+          FROM DOC_ORDERS
+          WHERE ID = :P_ORDER_ID
+          INTO :V_STATUS;
+
+          IF (:V_STATUS IN ('CLS', 'CNL')) THEN
+              EXCEPTION EX_ORDER_LOCKED 'Cannot change discount on closed or cancelled order';
+
+          UPDATE DOC_ORDERS
+             SET DISCOUNT_PCT = :P_DISCOUNT_PCT,
+                 UPDATED_AT = CURRENT_TIMESTAMP
+           WHERE ID = :P_ORDER_ID;
+
+          EXECUTE PROCEDURE SP_RECALC_ORDER_TOTAL(:P_ORDER_ID);
+      END
+  END
+checks:
+  must_prepare: true
+  compare_result: false
+  access_mode: "dev"
+  forbid_natural_on: []
+  lint_zero_errors: true
+  must_contain: ["RECREATE PACKAGE BODY"]

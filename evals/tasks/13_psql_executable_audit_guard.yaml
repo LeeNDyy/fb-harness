@@ -1,0 +1,54 @@
+id: "13_psql_executable_audit_guard"
+category: "psql"
+difficulty: "hard"
+prompt: >
+  Write a Firebird 5.0 executable stored procedure `CREATE OR ALTER PROCEDURE SP_EVAL_SET_ORDER_NOTE`
+  taking `(P_ORDER_ID BIGINT, P_NOTE VARCHAR(500))`. If the order's `STATUS_CODE` is `'CLS'` or `'CNL'`,
+  raise `EX_ORDER_LOCKED`. Otherwise update `DOC_ORDERS.NOTE` and write an audit entry into
+  `SYS_AUDIT_LOG` (using `NEXT VALUE FOR GEN_AUDIT_ID`) inside `IN AUTONOMOUS TRANSACTION DO`.
+reference_sql: |
+  CREATE OR ALTER PROCEDURE SP_EVAL_SET_ORDER_NOTE (
+      P_ORDER_ID BIGINT,
+      P_NOTE     VARCHAR(500)
+  )
+  AS
+  DECLARE VARIABLE V_STATUS CHAR(3);
+  DECLARE VARIABLE V_OLD_NOTE VARCHAR(500);
+  BEGIN
+      SELECT STATUS_CODE, NOTE
+      FROM DOC_ORDERS
+      WHERE ID = :P_ORDER_ID
+      INTO :V_STATUS, :V_OLD_NOTE;
+
+      IF (ROW_COUNT = 0) THEN
+          EXCEPTION EX_ORDER_LOCKED 'Order not found';
+
+      IF (:V_STATUS IN ('CLS', 'CNL')) THEN
+          EXCEPTION EX_ORDER_LOCKED 'Cannot update note on finalized order';
+
+      UPDATE DOC_ORDERS
+         SET NOTE = :P_NOTE,
+             UPDATED_AT = CURRENT_TIMESTAMP
+       WHERE ID = :P_ORDER_ID;
+
+      IN AUTONOMOUS TRANSACTION DO
+      BEGIN
+          INSERT INTO SYS_AUDIT_LOG (
+              LOG_ID, ENTITY_NAME, ENTITY_ID, ACTION_TYPE, OLD_VALUE, NEW_VALUE
+          ) VALUES (
+              NEXT VALUE FOR GEN_AUDIT_ID,
+              'DOC_ORDERS',
+              :P_ORDER_ID,
+              'NOTE_UPDATE',
+              SUBSTRING(COALESCE(:V_OLD_NOTE, '') FROM 1 FOR 255),
+              SUBSTRING(COALESCE(:P_NOTE, '') FROM 1 FOR 255)
+          );
+      END
+  END
+checks:
+  must_prepare: true
+  compare_result: false
+  access_mode: "dev"
+  forbid_natural_on: []
+  lint_zero_errors: true
+  must_contain: ["EX_ORDER_LOCKED", "IN AUTONOMOUS TRANSACTION"]

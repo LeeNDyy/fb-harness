@@ -1,0 +1,23 @@
+id: "01_dialect_pagination"
+category: "dialect"
+difficulty: "easy"
+prompt: >
+  Write a Firebird 5.0 SQL query returning 10 confirmed orders (`STATUS_CODE = 'CNF'`)
+  from 2025 (`ORDER_DATE >= '2025-01-01'` and `< '2026-01-01'`), skipping the first 20 rows,
+  ordered by `ORDER_DATE DESC, ID DESC`. Return columns: `ID`, `ORDER_NO`, `ORDER_DATE`, `TOTAL_AMOUNT`.
+reference_sql: |
+  SELECT FIRST 10 SKIP 20
+      ID,
+      ORDER_NO,
+      ORDER_DATE,
+      TOTAL_AMOUNT
+  FROM DOC_ORDERS
+  WHERE STATUS_CODE = 'CNF'
+    AND ORDER_DATE >= DATE '2025-01-01'
+    AND ORDER_DATE < DATE '2026-01-01'
+  ORDER BY ORDER_DATE DESC, ID DESC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

@@ -1,0 +1,31 @@
+id: "06_analytics_branch_monthly_revenue"
+category: "analytics"
+difficulty: "medium"
+prompt: >
+  Using `DOC_ORDERS`, `REF_BRANCHES`, and `REF_STATUSES`, calculate Q1 2025
+  (`ORDER_DATE >= '2025-01-01'` and `< '2025-04-01'`) revenue for closed orders
+  (`STATUS_CODE = 'CLS'` and `REF_STATUSES.ENTITY_TYPE = 'ORDER'` with `IS_FINAL = 1`).
+  Return `BRANCH_CODE` (trimmed), `BRANCH_NAME`, `ORDERS_COUNT`, and `REVENUE`
+  (`NUMERIC(15, 2)`), ordered by `REVENUE DESC`.
+reference_sql: |
+  SELECT
+      TRIM(b.BRANCH_CODE) AS BRANCH_CODE,
+      b.BRANCH_NAME,
+      COUNT(o.ID) AS ORDERS_COUNT,
+      CAST(SUM(o.TOTAL_AMOUNT) AS NUMERIC(15, 2)) AS REVENUE
+  FROM DOC_ORDERS o
+  JOIN REF_BRANCHES b ON b.ID = o.BRANCH_ID
+  JOIN REF_STATUSES s
+    ON s.ENTITY_TYPE = 'ORDER'
+   AND s.STATUS_CODE = o.STATUS_CODE
+  WHERE o.STATUS_CODE = 'CLS'
+    AND s.IS_FINAL = 1
+    AND o.ORDER_DATE >= DATE '2025-01-01'
+    AND o.ORDER_DATE < DATE '2025-04-01'
+  GROUP BY b.BRANCH_CODE, b.BRANCH_NAME
+  ORDER BY REVENUE DESC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true

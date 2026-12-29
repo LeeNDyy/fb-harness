@@ -1,0 +1,25 @@
+id: "10_opt_rewrite_not_in_to_not_exists"
+category: "optimization"
+difficulty: "medium"
+prompt: >
+  Write an index-friendly Firebird 5.0 query returning the first 20 active (`IS_BLOCKED = 0`)
+  contragents who have NO orders in 2026 (`ORDER_DATE >= '2026-01-01'`). Avoid `NOT IN`
+  and avoid a `NATURAL` scan on `DOC_ORDERS`. Return `ID` and `NAME`, ordered by `ID ASC`.
+reference_sql: |
+  SELECT FIRST 20
+      c.ID,
+      c.NAME
+  FROM REF_CONTRAGENTS c
+  WHERE c.IS_BLOCKED = 0
+    AND NOT EXISTS (
+        SELECT 1
+        FROM DOC_ORDERS o
+        WHERE o.CONTRAGENT_ID = c.ID
+          AND o.ORDER_DATE >= DATE '2026-01-01'
+    )
+  ORDER BY c.ID ASC
+checks:
+  must_prepare: true
+  compare_result: true
+  forbid_natural_on: ["DOC_ORDERS"]
+  lint_zero_errors: true
