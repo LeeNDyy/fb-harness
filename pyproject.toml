@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.26.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "firebird-agent-harness"
+version = "0.1.0"
+description = "Open-source AI agent harness for Firebird 5.0 / Red Database 5: safe MCP & CLI tools, dialect skills, PREPARE/EXPLAIN verification, and benchmark suite."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "MIT" }
+authors = [
+    { name = "fb-harness contributors" },
+]
+keywords = ["firebird", "red-database", "mcp", "ai-agents", "sql", "psql", "harness"]
+dependencies = [
+    "firebird-driver>=2.1.2",
+    "firebird-lib>=2.1.0",
+    "sqlparse>=0.6.1",
+    "tomlkit>=0.13.0",
+    "mcp>=2.0.0,<3.0.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "typer>=0.15.0",
+    "rich>=13.9.0",
+]
+
+[project.optional-dependencies]
+eval = [
+    "pydantic-evals>=2.85.0",
+    "openai>=1.60.0",
+    "pyyaml>=6.0.2",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+]
+
+[project.scripts]
+fb-harness = "fb_harness.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fb_harness"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "fb_harness/bundled_skills"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "evals", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["fb_harness", "evals"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
+markers = [
+    "integration: tests requiring a running Firebird 5.0 instance",
+]

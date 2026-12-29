@@ -1,0 +1,20 @@
+FROM python:3.12-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY --from=firebirdsql/firebird:5 /opt/firebird/lib/libfbclient.so* /usr/local/lib/
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libtommath1 \
+        ca-certificates \
+        git \
+    && rm -rf /var/lib/apt/lists/* \
+    && ldconfig
+
+ENV UV_LINK_MODE=copy \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /workspace
+
+CMD ["bash"]

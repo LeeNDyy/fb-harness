@@ -1,0 +1,56 @@
+services:
+  firebird:
+    image: firebirdsql/firebird:5
+    container_name: fb-harness-firebird
+    restart: unless-stopped
+    environment:
+      FIREBIRD_ROOT_PASSWORD: ${FIREBIRD_PASSWORD:-masterkey}
+      FIREBIRD_DATABASE: erp_eval.fdb
+      FIREBIRD_DATABASE_DEFAULT_CHARSET: UTF8
+      FIREBIRD_DATABASE_PAGE_SIZE: 16384
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${FIREBIRD_PORT:-3050}:3050"
+    volumes:
+      - firebird_data:/var/lib/firebird/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "echo 'SELECT 1 FROM RDB$$DATABASE;' | /opt/firebird/bin/isql -u SYSDBA -p \"$$FIREBIRD_ROOT_PASSWORD\" -q /var/lib/firebird/data/erp_eval.fdb",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  dev:
+    profiles: ["dev"]
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: fb-harness-dev
+    depends_on:
+      firebird:
+        condition: service_healthy
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - uv_cache:/root/.cache/uv
+      - dev_venv:/opt/venv
+    environment:
+      UV_PROJECT_ENVIRONMENT: /opt/venv
+      FIREBIRD_HOST: firebird
+      FIREBIRD_PORT: 3050
+      FIREBIRD_DATABASE: /var/lib/firebird/data/erp_eval.fdb
+      FIREBIRD_USER: SYSDBA
+      FIREBIRD_PASSWORD: ${FIREBIRD_PASSWORD:-masterkey}
+      FB_ACCESS_MODE: ${FB_ACCESS_MODE:-restricted}
+      FB_ALLOW_WRITE: ${FB_ALLOW_WRITE:-false}
+    stdin_open: true
+    tty: true
+
+volumes:
+  firebird_data:
+  uv_cache:
+  dev_venv:
